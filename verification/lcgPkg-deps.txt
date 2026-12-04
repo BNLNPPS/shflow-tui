@@ -1,0 +1,135 @@
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
+
+lcgPkg -D ROOT 6.32.06,gcc14  ⏱ 1.04s 100%
+    └─ lcgPkg("-D", "ROOT", "6.32.06,gcc14") [function]  swConfig/asetup/setup-Linux.sh:21 ✔
+        └─ if [ -e /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/lcgPkg.sh ] ;  :23 ✔
+            └─ lcgPkg.sh [script]  AtlasSetup/scripts/lcgPkg.sh:1 ✔
+                ├─ sft_top = /cvmfs/sft.cern.ch/lcg/releases [value]  :15 ✔
+                ├─ $() [substitution]  :16 ✔  ⏱ 1ms
+                │   └─ uname -m [external]  :16 ✔  ⏱ 1ms
+                ├─ arch = x86_64 [value]  :16 ✔
+                └─ main("-D", "ROOT", "6.32.06,gcc14") [function]  call :838 ✔  ⏱ 1.03s 100%
+                      def :528
+                    ├─ opt = opt [value]  :534 ✔
+                    ├─ show_deps = 0 [value]  :535 ✔
+                    ├─ show_deps_list = 0 [value]  :535 ✔
+                    ├─ while [[ "-D" =~ ^- ]] ;  :544 ✔
+                    │   └─ case "-D"  :545 ✔
+                    │       └─ case -D  :549 ✔
+                    │           └─ show_deps_list = 1 [value]  :549 ✔
+                    ├─ for var in BINARY_TAG CMTCONFIG  :564 ✔
+                    │   └─ $() [substitution]  :565 ✔
+                    │       └─ eval 'echo $BINARY_TAG' [builtin]  :565 ✔
+                    ├─ $() [substitution]  :592 ✔  ⏱ 1ms
+                    │   └─ tr , ' ' [external]  :592 ✔  ⏱ 1ms
+                    ├─ tags = ( ROOT 6.32.06 gcc14 ) [value]  :592 ✔
+                    ├─ for i in "ROOT 6.32.06 gcc14"  :593 ✔
+                    │   └─ case --  :594 ✔
+                    │       └─ case *  :600 ✔
+                    │           └─ if [[ -d "/cvmfs/sft.cern.ch/lcg/releases/--" ]] ;  :601 ✔
+                    │               └─ matched_package = ROOT [value]  :602 ✔
+                    ├─ for i in "ROOT 6.32.06 gcc14"  :614 ✔
+                    │   └─ case --  :615 ✔
+                    │       ├─ case gcc[0-9]*  :690 ✔
+                    │       │   └─ else  :694 ✔
+                    │       │       └─ compiler = gcc14 [value]  :695 ✔
+                    │       └─ case *  :712 ✔
+                    │           ├─ if [[ -d "/cvmfs/sft.cern.ch/lcg/releases/--" ]] ;  :713 ✔
+                    │           │   └─ packageName = ROOT [value]  :714 ✔
+                    │           └─ else  :715 ✔
+                    │               └─ else  :723 ✔
+                    │                   └─ version = 6.32.06 [value]  :724 ✔
+                    ├─ $() [substitution]  :741 ✔
+                    │   └─ get_host_os() [function]  call :741 ✔
+                    │         def :324
+                    │       └─ if [ -f /etc/os-release ] ;  :325 ✔
+                    │           └─ os-release [script]  /etc/os-release:1 ✔
+                    ├─ os = el9 [value]  AtlasSetup/scripts/lcgPkg.sh:741 ✔
+                    └─ if [ -n "ROOT" ] ;  :745 ✔  ⏱ 56ms 5%
+                        └─ else  :792 ✔  ⏱ 56ms 5%
+                            └─ else  :804 ✔  ⏱ 56ms 5%
+                                ├─ $() [substitution]  :805 ✔
+                                │   ├─ find_full_paths("ROOT", "6.32.06", "el9", "gcc14", "opt") [function]  call :805 ✔
+                                │   │     def :281
+                                │   │   ├─ arguments ✔
+                                │   │   │   ├─ packageName = ROOT [value]  :282 ✔
+                                │   │   │   ├─ version = 6.32.06 [value]  :283 ✔
+                                │   │   │   ├─ os = el9 [value]  :284 ✔
+                                │   │   │   ├─ compiler = gcc14 [value]  :285 ✔
+                                │   │   │   └─ opt = opt [value]  :286 ✔
+                                │   │   ├─ $() [substitution]  :290 ✔
+                                │   │   │   └─ get_lcg_release() [function]  call :290 ✔
+                                │   │   │         def :393
+                                │   │   │       └─ $() [substitution]  :394 ✔
+                                │   │   │           └─ which("root") [function]  call :394  [imported] ✔
+                                │   │   ├─ $() [substitution]  :303 ✔
+                                │   │   │   └─ get_platform_pattern("ROOT", "el9", "gcc14", "opt") [function]  call :303 ✔
+                                │   │   │         def :199
+                                │   │   │       └─ arguments ✔
+                                │   │   │           ├─ packageName = ROOT [value]  :200 ✔
+                                │   │   │           ├─ os = el9 [value]  :201 ✔
+                                │   │   │           ├─ compiler = gcc14 [value]  :202 ✔
+                                │   │   │           └─ opt = opt [value]  :203 ✔
+                                │   │   └─ $() [substitution]  :304 ✔
+                                │   │       └─ sort -u -V [external]  :313 ✔
+                                │   └─ head -n1 [external]  :805 ✔
+                                ├─ fullpath = /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT/6.32.06/x86_64-el9-gcc14-opt [value]  :805 ✔
+                                ├─ if [ 1 -eq 1 ] ;  :806 ✔
+                                │   └─ mode = 2 [value]  :807 ✔
+                                └─ get_num_depends("ROOT", "/cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT/6.32.06/x86_64-el9-gcc14-opt", "2") [function]  call :811 ✔  ⏱ 55ms 5%
+                                      def :339
+                                    ├─ arguments ✔
+                                    │   ├─ packageName = ROOT [value]  :340 ✔
+                                    │   ├─ fullpath = /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT/6.32.06/x86_64-el9-gcc14-opt [value]  :341 ✔
+                                    │   └─ mode = 2 [value]  :342 ✔
+                                    ├─ buildinfo = /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT/6.32.06/x86_64-el9-gcc14-opt/.buildinfo_ROOT.txt [value]  :343 ✔
+                                    ├─ $() [substitution]  :352 ✔  ⏱ 2ms
+                                    │   └─ grep -oP '(?<=DEPENDS: ).*' /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT/6.32.06/x86_64-el9-gcc14-opt/.buildinfo_ROOT.txt [external]  :352 ✔  ⏱ 2ms
+                                    ├─ deps_line = Python-3.11.9-2924c,fftw-3.3.10-33229,GSL-2.7-30ba4,xrootd-5.7.1-10871,numpy-1.26.4-59ec6,tbb-2021.10.0-2a247,blas-0.3.… [value]  :352 ✔
+                                    ├─ $() [substitution]  :356 ✔  ⏱ 9ms
+                                    │   ├─ dirname /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT [external]  :356 ✔  ⏱ 3ms ×3
+                                    │   └─ $() [substitution]  :356 ✔  ⏱ 6ms
+                                    │       └─ $() [substitution]  :356 ✔  ⏱ 6ms
+                                    │           ├─ dirname /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT [external]  :356 ✔  ⏱ 3ms ×3
+                                    │           └─ $() [substitution]  :356 ✔  ⏱ 3ms
+                                    │               └─ $() [substitution]  :356 ✔  ⏱ 3ms
+                                    │                   └─ dirname /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT [external]  :356 ✔  ⏱ 3ms ×3
+                                    ├─ LCG_DIR = /cvmfs/sft.cern.ch/lcg/releases/LCG_106a [value]  :356 ✔
+                                    ├─ $() [substitution]  :357 ✔  ⏱ 1ms
+                                    │   └─ basename /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT/6.32.06/x86_64-el9-gcc14-opt [external]  :357 ✔  ⏱ 1ms
+                                    ├─ platform = x86_64-el9-gcc14-opt [value]  :357 ✔
+                                    ├─ $() [substitution]  :358 ✔  ⏱ 1ms
+                                    │   └─ tr , ' ' [external]  :358 ✔  ⏱ 1ms
+                                    ├─ main_deps = ( Python-3.11.9-2924c fftw-3.3.10-33229 GSL-2.7-30ba4 xrootd-5.7.1-10871 numpy-1.26.4-59ec6 tbb-2021.10.0-2a247 blas-0.… [value]  :358 ✔
+                                    ├─ all_deps = ( ) [value]  :359 ✔
+                                    ├─ for dep in "Python-3.11.9-2924c fftw-3.3.10-33229 GSL-2.7-30ba4 xrootd-5.7.1-10871 numpy-1.26.4-59ec6 tbb-2021.10.0-2a247 blas-0.3.20.openblas-c07f1 libxml2-2.10.4-87838 vdt-0.4.4-48c41 gl2ps-1.4.2-3b769 cfitsio-3.48-e4bb8 mysql-10.5.20-3c32a Davix-0.8.7-107bc Vc-1.4.5-341bf jsonmcpp-3.11.3-0cf2d protobuf-4.25.4-819f4"  :380 ✔  ⏱ 42ms 4%
+                                    │   └─ process_dep("Python-3.11.9-2924c") [function]  call :381 ✔  ⏱ 42ms 4% ×16
+                                    │         def :362
+                                    │       ├─ dep_pkg = protobuf-4.25.4 [value]  :365 ✔
+                                    │       ├─ $() [substitution]  :366 ✔  ⏱ 22ms 2%
+                                    │       │   └─ cut -d/ -f2 [external]  :366 ✔  ⏱ 22ms 2% ×16
+                                    │       ├─ dep_version = protobuf-4.25.4 [value]  :366 ✔
+                                    │       └─ dep_buildinfo = /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/protobuf-4.25.4/protobuf-4.25.4/x86_64-el9-gcc14-opt/.buildinfo_protobuf-4.25.… [value]  :367 ✔
+                                    └─ else  :387 ✔  ⏱ 2ms
+                                        └─ sort -u [external]  :388 ✔  ⏱ 2ms
+
+104 nodes  ·  0 dynamic  ·  0 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [external]      external program
+  [builtin]       shell builtin
+  [value]         variable assignment (name = value) at the line it ran
+  [substitution]  command substitution $( ... )
+
+hotspots (exclusive time per command)  ·  total 1.04s
+     914ms   88%  sort -u -V  AtlasSetup/scripts/lcgPkg.sh:322
+      53ms    5%  which root  AtlasSetup/scripts/lcgPkg.sh:394
+      22ms    2% ×16  cut -d/ -f2  AtlasSetup/scripts/lcgPkg.sh:366
+      13ms    1% ×16  local dep_pkg=Python-3.11.9  AtlasSetup/scripts/lcgPkg.sh:365
+       3ms    0% ×3  dirname /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/ROOT/6.32.06/x86_64-el9-gcc14-opt  AtlasSetup/scripts/lcgPkg.sh:356
+       3ms    0% ×16  '[' -e /cvmfs/sft.cern.ch/lcg/releases/LCG_106a/Python-3.11.9/Python-3.11.9/x86_64-el9-gc…  AtlasSetup/scripts/lcgPkg.sh:373
+       3ms    0% ×16  echo Python-3.11.9  AtlasSetup/scripts/lcgPkg.sh:366
+       2ms    0%  sort -u  AtlasSetup/scripts/lcgPkg.sh:388
+  34 traced command(s) without a source file (child shells) are folded into the previous command
+

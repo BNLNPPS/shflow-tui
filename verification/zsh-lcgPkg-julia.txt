@@ -1,0 +1,71 @@
+shflow  ·  zsh 5.8  ·  LSP shuck 0.2.12  ·  trace on
+
+lcgPkg julia  ⏱ 37ms 100%
+    └─ lcgPkg("julia") [function]  swConfig/asetup/setup-Linux.sh:21 ✔
+        └─ if [ -e /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/lcgPkg.sh ] ;  :23 ✔
+            └─ lcgPkg.sh [script]  AtlasSetup/scripts/lcgPkg.sh:1 ✔
+                ├─ if [ -n "5.8" ] ;  :10 ✔
+                │   └─ setopt shwordsplit [builtin]  :12 ✔
+                ├─ sft_top = /cvmfs/sft.cern.ch/lcg/releases [value]  :15 ✔
+                ├─ $() [substitution]  :16 ✔  ⏱ 5ms 14%
+                │   └─ uname -m [external]  :16 ✔  ⏱ 5ms 14%
+                └─ main("julia") [function]  call :838 ✔  ⏱ 25ms 69%
+                      def :528
+                    ├─ opt = opt [value]  :534 ✔
+                    ├─ show_deps = 0 [value]  :535 ✔
+                    ├─ show_deps_list = 0 [value]  :535 ✔
+                    ├─ for var in BINARY_TAG CMTCONFIG  :564 ✔
+                    │   └─ $() [substitution]  :565 ✔
+                    │       └─ eval "echo \$$var" [builtin]  :565 ✔
+                    ├─ $() [substitution]  :592 ✔
+                    │   └─ tr ',' ' ' [external]  :592 ✔
+                    ├─ for i in "julia"  :593 ✔
+                    │   └─ case julia  :594 ✔
+                    │       └─ case *  :600 ✔
+                    │           └─ if [[ -d "/cvmfs/sft.cern.ch/lcg/releases/julia" ]] ;  :601 ✔
+                    │               └─ matched_package = julia [value]  :602 ✔
+                    ├─ for i in "julia"  :614 ✔
+                    │   └─ case julia  :615 ✔
+                    │       └─ case *  :712 ✔
+                    │           └─ if [[ -d "/cvmfs/sft.cern.ch/lcg/releases/julia" ]] ;  :713 ✔
+                    │               └─ packageName = julia [value]  :714 ✔
+                    ├─ $() [substitution]  :741 ✔
+                    │   └─ get_host_os() [function]  call :741 ✔
+                    │         def :324
+                    │       └─ if [ -f /etc/os-release ] ;  :325 ✔
+                    │           └─ os-release [script]  /etc/os-release:1 ✔
+                    └─ if [ -n "julia" ] ;  AtlasSetup/scripts/lcgPkg.sh:745 ✔  ⏱ 12ms 32%
+                        └─ if [[ ${#version} -eq 0 && -z "" ]] ;  :768 ✔  ⏱ 12ms 32%
+                            └─ list_versions("julia", "el9", "*", "opt") [function]  call :769 ✔  ⏱ 12ms 32%
+                                  def :236
+                                ├─ arguments ✔
+                                │   ├─ packageName = julia [value]  :237 ✔
+                                │   ├─ os = el9 [value]  :238 ✔
+                                │   ├─ compiler = * [value]  :239 ✔
+                                │   └─ opt = opt [value]  :240 ✔
+                                └─ else  :246 ✔  ⏱ 9ms 24%
+                                    ├─ $() [substitution]  :247 ✔
+                                    │   └─ get_platform_pattern("julia", "el9", "*", "opt") [function]  call :247 ✔
+                                    │         def :199
+                                    │       ... max depth ...
+                                    ├─ find -L $sft_top/$packageName -maxdepth 2 -mindepth 2 -type d -name "$platform_pattern" -printf '%h\n' 2> /dev/null [external]  :248 ✔  ⏱ 9ms 23%
+                                    ├─ awk -F'/' '{print $(NF)}' [external]  :249
+                                    ├─ sed 's/-[0-9a-f]\+$//' [external]  :249
+                                    └─ sort -u -V [external]  :249
+
+75 nodes  ·  0 dynamic  ·  0 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [external]      external program
+  [builtin]       shell builtin
+  [value]         variable assignment (name = value) at the line it ran
+  [substitution]  command substitution $( ... )
+
+hotspots (exclusive time per command)  ·  total 37ms
+       9ms   23%  find -L $sft_top/$packageName -maxdepth 2 -mindepth 2 -type d -name "$platform_pattern" -…  AtlasSetup/scripts/lcgPkg.sh:248
+       5ms   14%  uname -m  AtlasSetup/scripts/lcgPkg.sh:16
+       4ms   11%  return $?  swConfig/asetup/setup-Linux.sh:25
+       2ms    6%  echo "$@" | tr ',' ' '  AtlasSetup/scripts/lcgPkg.sh:592
+       1ms    3% ×2  local env_value=$(eval "echo \$$var")  AtlasSetup/scripts/lcgPkg.sh:565
+

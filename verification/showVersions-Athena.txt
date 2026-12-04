@@ -1,0 +1,74 @@
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
+
+showVersions Athena  ⏱ 60ms 100%
+    └─ showVersions("Athena") [function]  swConfig/Post/showversions/menu.sh:15 ✔
+        └─ /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/showVersions.sh -> showVersions.sh [script]  swConfig/showVersions.sh:1 ✔  ⏱ 60ms 100%
+            ├─ alrb_secondaryPackages = container [value]  :20 ✔
+            ├─ $() [substitution]  :21 ✔  ⏱ 2ms 3%
+            │   └─ grep asetup [external]  :21 ✔  ⏱ 2ms 3%
+            ├─ if [ $? -eq 0 ] ;  :22 ✔
+            │   └─ alrb_secondaryPackages = container dbrelease athena views lcgenv [value]  :23 ✔
+            ├─ $() [substitution]  :143 ✔  ⏱ 2ms 3%
+            │   └─ /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/utilities/wrapper_parseOptions.sh -> wrapper_parseOptions.sh [script]  utilities/wrapper_parseOptions.sh:1 ✔  ⏱ 2ms 3%
+            │       ├─ arguments ✔
+            │       │   ├─ alrb_shell = bash [value]  :19 ✔
+            │       │   ├─ alrb_shortopts = h [value]  :20 ✔
+            │       │   ├─ alrb_longopts = help,show:,cmtConfig: [value]  :21 ✔
+            │       │   └─ alrb_prog = showVersions.sh [value]  :22 ✔
+            │       ├─ $() [substitution]  :25 ✔  ⏱ 1ms 2%
+            │       │   └─ getopt -T [external]  :25 ✔  ⏱ 1ms 2%
+            │       └─ if [ $? -eq 4 ] ;  :26 ✔  ⏱ 1ms 2%
+            │           ├─ $() [substitution]  :27 ✔  ⏱ 1ms 2%
+            │           │   └─ getopt -o h --long help,show:,cmtConfig: -n showVersions.sh -- Athena [external]  :27 ✔  ⏱ 1ms 2%
+            │           └─ alrb_opts = -- [value]  :27 ✔
+            ├─ alrb_opts = -- [value]  swConfig/showVersions.sh:143 ✔
+            ├─ eval set -- '-- '\''Athena'\''' [builtin]  :148 ✔
+            ├─ if [ "$*" != "" ] ;  :179 ✔  ⏱ 1ms 2%
+            │   ├─ $() [substitution]  :180 ✔  ⏱ 1ms 2%
+            │   │   └─ tr '[:upper:]' '[:lower:]' [external]  :180 ✔  ⏱ 1ms 2%
+            │   └─ alrb_ListPackages = athena [value]  :180 ✔
+            ├─ functions.sh [script]  swConfig/functions.sh:1 ✔
+            └─ for alrb_requestedTool in athena  swConfig/showVersions.sh:191 ✔  ⏱ 40ms 67%
+                ├─ $() [substitution]  :192 ✔
+                │   └─ alrb_fn_getSynonymInfo("athena", "tool") [function]  call :192 ✔
+                │         def swConfig/functions.sh:83
+                │       └─ $() [substitution]  :97 ✔  ⏱ 2ms 3%
+                │           └─ grep -i ,athena, /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/synonyms.txt [external]  :97 ✔  ⏱ 2ms 3%
+                └─ if [ $? -ne 0 ] ;  swConfig/showVersions.sh:193 ✔  ⏱ 40ms 67%
+                    └─ if [ "container dbrelease athena views lcgenv" != "" ] ;  :194 ✔  ⏱ 40ms 67%
+                        ├─ $() [substitution]  :195 ✔  ⏱ 2ms 3%
+                        │   └─ grep athena [external]  :195 ✔  ⏱ 2ms 3%
+                        └─ if [ $? -eq 0 ] ;  :196 ✔  ⏱ 39ms 64%
+                            ├─ $() [substitution]  :197 ✔
+                            │   └─ type -t alrb_fn_athenaShowVersions [builtin]  :197 ✔
+                            └─ if [ $? -eq 0 ] ;  :198 ✔  ⏱ 39ms 64%
+                                └─ alrb_fn_athenaShowVersions() [function]  call :199 ✔  ⏱ 39ms 64%
+                                      def :74
+                                    └─ if [ -e /cvmfs/atlas.cern.ch/repo/sw/tags ] ;  :80 ✔
+                                        ├─ cat /cvmfs/atlas.cern.ch/repo/sw/tags [external]  :81 ✔
+                                        ├─ sed -e 's/VO-atlas-/ /' [external]  :81 ✔
+                                        ├─ grep -e '[[:alnum:]]*-[0-9\.]*[[:alnum:]]*-' [external]  :81 ✔
+                                        ├─ sort -uf [external]  :81 ✔
+                                        └─ if [ -e /cvmfs/atlas-nightlies.cern.ch/repo/sw/tags ] ;  :82 ✔
+                                            ├─ sed -e 's/^/ /' /cvmfs/atlas-nightlies.cern.ch/repo/sw/tags [external]  :84 ✔
+                                            └─ sort [external]  :84 ✔
+
+49 nodes  ·  1 dynamic  ·  0 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [external]      external program
+  [builtin]       shell builtin
+  [value]         variable assignment (name = value) at the line it ran
+  [substitution]  command substitution $( ... )
+
+hotspots (exclusive time per command)  ·  total 60ms
+      27ms   44%  env LC_ALL=C sort  swConfig/showVersions.sh:84
+       9ms   16%  env LC_ALL=C sort -uf  swConfig/showVersions.sh:81
+       2ms    3%  source /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/functions.sh  swConfig/showVersions.sh:189
+       2ms    3%  /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/showVersions.sh Athena  swConfig/Post/showversions/menu.sh:17
+       2ms    3%  grep -i ,athena, /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/synonyms.txt  swConfig/functions.sh:97
+       2ms    3%  grep asetup  swConfig/showVersions.sh:21
+       2ms    3%  /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/utilities/wrapper_parseOptions.sh bash h hel…  swConfig/showVersions.sh:143
+       2ms    3%  grep athena  swConfig/showVersions.sh:195
+

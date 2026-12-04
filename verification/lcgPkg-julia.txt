@@ -1,0 +1,75 @@
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
+
+lcgPkg julia  ⏱ 30ms 100%
+    └─ lcgPkg("julia") [function]  swConfig/asetup/setup-Linux.sh:21 ✔
+        └─ if [ -e /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/lcgPkg.sh ] ;  :23 ✔
+            └─ lcgPkg.sh [script]  AtlasSetup/scripts/lcgPkg.sh:1 ✔
+                ├─ sft_top = /cvmfs/sft.cern.ch/lcg/releases [value]  :15 ✔
+                ├─ $() [substitution]  :16 ✔  ⏱ 1ms 4%
+                │   └─ uname -m [external]  :16 ✔  ⏱ 1ms 4%
+                ├─ arch = x86_64 [value]  :16 ✔
+                └─ main("julia") [function]  call :838 ✔  ⏱ 26ms 87%
+                      def :528
+                    ├─ opt = opt [value]  :534 ✔
+                    ├─ show_deps = 0 [value]  :535 ✔
+                    ├─ show_deps_list = 0 [value]  :535 ✔
+                    ├─ for var in BINARY_TAG CMTCONFIG  :564 ✔
+                    │   └─ $() [substitution]  :565 ✔
+                    │       └─ eval 'echo $BINARY_TAG' [builtin]  :565 ✔
+                    ├─ $() [substitution]  :592 ✔  ⏱ 1ms 5%
+                    │   └─ tr , ' ' [external]  :592 ✔  ⏱ 1ms 5%
+                    ├─ tags = ( julia ) [value]  :592 ✔
+                    ├─ for i in "julia"  :593 ✔
+                    │   └─ case --  :594 ✔
+                    │       └─ case *  :600 ✔
+                    │           └─ if [[ -d "/cvmfs/sft.cern.ch/lcg/releases/--" ]] ;  :601 ✔
+                    │               └─ matched_package = julia [value]  :602 ✔
+                    ├─ for i in "julia"  :614 ✔
+                    │   └─ case --  :615 ✔
+                    │       └─ case *  :712 ✔
+                    │           └─ if [[ -d "/cvmfs/sft.cern.ch/lcg/releases/--" ]] ;  :713 ✔
+                    │               └─ packageName = julia [value]  :714 ✔
+                    ├─ $() [substitution]  :741 ✔
+                    │   └─ get_host_os() [function]  call :741 ✔
+                    │         def :324
+                    │       └─ if [ -f /etc/os-release ] ;  :325 ✔
+                    │           └─ os-release [script]  /etc/os-release:1 ✔
+                    ├─ os = el9 [value]  AtlasSetup/scripts/lcgPkg.sh:741 ✔
+                    └─ if [ -n "julia" ] ;  :745 ✔  ⏱ 21ms 69%
+                        └─ if [[ ${#version} -eq 0 && -z ${lcg_release} ]] ;  :768 ✔  ⏱ 21ms 69%
+                            └─ list_versions("julia", "el9", "", "opt") [function]  call :769 ✔  ⏱ 21ms 69%
+                                  def :236
+                                ├─ arguments ✔
+                                │   ├─ packageName = julia [value]  :237 ✔
+                                │   ├─ os = el9 [value]  :238 ✔
+                                │   └─ opt = opt [value]  :240 ✔
+                                └─ else  :246 ✔  ⏱ 20ms 65%
+                                    ├─ $() [substitution]  :247 ✔
+                                    │   └─ get_platform_pattern("julia", "el9", "", "opt") [function]  call :247 ✔
+                                    │         def :199
+                                    │       ├─ arguments ✔
+                                    │       │   ├─ packageName = julia [value]  :200 ✔
+                                    │       │   ├─ os = el9 [value]  :201 ✔
+                                    │       │   └─ opt = opt [value]  :203 ✔
+                                    │       └─ else  :207 ✔
+                                    │           └─ compiler = * [value]  :208 ✔
+                                    ├─ find -L /cvmfs/sft.cern.ch/lcg/releases/julia -maxdepth 2 -mindepth 2 -type d -name 'x86_64-el9-*-opt' -printf '%h\n' [external]  :248 ✔
+                                    ├─ awk -F/ '{print $(NF)}' [external]  :249 ✔
+                                    ├─ sed 's/-[0-9a-f]\+$//' [external]  :249 ✔
+                                    └─ sort -u -V [external]  :249 ✔  ⏱ 19ms 64%
+
+52 nodes  ·  0 dynamic  ·  0 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [external]      external program
+  [builtin]       shell builtin
+  [value]         variable assignment (name = value) at the line it ran
+  [substitution]  command substitution $( ... )
+
+hotspots (exclusive time per command)  ·  total 30ms
+      19ms   64%  sort -u -V  AtlasSetup/scripts/lcgPkg.sh:249
+       1ms    5%  tr , ' '  AtlasSetup/scripts/lcgPkg.sh:592
+       1ms    4%  arch=x86_64  AtlasSetup/scripts/lcgPkg.sh:16
+       1ms    4%  uname -m  AtlasSetup/scripts/lcgPkg.sh:16
+

@@ -1,0 +1,109 @@
+shflow  ·  zsh 5.8  ·  LSP shuck 0.2.11  ·  trace on
+
+lcgPkg -D ROOT 6.32.06,gcc14
+    └─ lcgPkg() [function]  swConfig/asetup/setup-Linux.sh:21 ✔
+        └─ if [ -e /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/lcgPkg.sh ] ; [branch] ✔
+            └─ lcgPkg.sh [script]  AtlasSetup/scripts/lcgPkg.sh:1 ✔
+                ├─ main() [function]  AtlasSetup/scripts/lcgPkg.sh:528 ✔
+                │   ├─ arguments / values [branch] ✔
+                │   │   ├─ packageName = $i [value] ✔
+                │   │   ├─ version = $i [value] ✔
+                │   │   ├─ compiler = $i [value] ✔
+                │   │   ├─ opt = opt [value] ✔
+                │   │   ├─ matched_package = $i [value] ✔
+                │   │   ├─ mode = 2 [value] ✔
+                │   │   ├─ show_deps = 0 [value] ✔
+                │   │   └─ show_deps_list = 1 [value] ✔
+                │   ├─ for var in BINARY_TAG CMTCONFIG [branch]
+                │   │   ├─ $() [branch]
+                │   │   │   └─ eval "echo \$$var" [builtin]  AtlasSetup/scripts/lcgPkg.sh:565
+                │   │   └─ if [ -n "$env_value" ] ; [branch]
+                │   │       └─ $() [branch]
+                │   │           ├─ tr '-' ' ' [external]  AtlasSetup/scripts/lcgPkg.sh:568
+                │   │           └─ basename "$ext_path_atlas" [external]  AtlasSetup/scripts/lcgPkg.sh:583
+                │   ├─ $() [branch] ✔
+                │   │   ├─ tr ',' ' ' [external]  AtlasSetup/scripts/lcgPkg.sh:592
+                │   │   └─ get_host_os() [function]  AtlasSetup/scripts/lcgPkg.sh:324 ✔
+                │   ├─ for i in "${tags[@]}" [branch]
+                │   │   └─ case $i [branch]
+                │   │       └─ case x86_64-* [branch]
+                │   │           └─ $() [branch]
+                │   │               └─ tr '-' ' ' [external]  AtlasSetup/scripts/lcgPkg.sh:630
+                │   └─ if [ -n "$1" ] ; [branch] ✔
+                │       ├─ if [[ -n "$ext_path_atlas" ]] ; [branch]
+                │       │   └─ if [[ -d "$ext_path_atlas/$1" ]] ; [branch]
+                │       │       └─ elif [branch]
+                │       │           └─ if [[ $(echo "$lcg_release" | grep -o "_" | wc -l) -gt 1 ]] ; [branch]
+                │       │               └─ $() [branch]
+                │       │                   └─ awk -F_ '{print $1"_"$2}' [external]  AtlasSetup/scripts/lcgPkg.sh:756
+                │       └─ if [[ ${#version} -eq 0 && -z ${lcg_release} ]] ; [branch] ✔
+                │           ├─ elif [branch]
+                │           │   ├─ $() [branch]
+                │           │   │   └─ wc -w [external]  AtlasSetup/scripts/lcgPkg.sh:777
+                │           │   └─ if [[ "$n_found" == "0" ]] ; [branch]
+                │           │       └─ else [branch]
+                │           │           └─ tr " " "\n" [external]  AtlasSetup/scripts/lcgPkg.sh:790
+                │           └─ else [branch] ✔
+                │               └─ if [ 0 -eq 0 ] && [ 1 -eq 0 ] ; [branch] ✔
+                │                   └─ else [branch] ✔
+                │                       ├─ get_num_depends() [function]  AtlasSetup/scripts/lcgPkg.sh:339 ✔
+                │                       │   ├─ arguments / values [branch] ✔
+                │                       │   │   ├─ packageName = $1 [value] ✔
+                │                       │   │   ├─ fullpath = $2 [value] ✔
+                │                       │   │   ├─ mode = ${3:-1} [value] ✔
+                │                       │   │   ├─ all_deps = ( ) [value] ✔
+                │                       │   │   └─ buildinfo = $fullpath/.buildinfo_${packageName}.txt [value] ✔
+                │                       │   ├─ $() [branch]
+                │                       │   │   ├─ grep -oP '(?<=DEPENDS: ).*' "$buildinfo" [external]  AtlasSetup/scripts/lcgPkg.sh:352
+                │                       │   │   ├─ dirname $(dirname $(dirname "$fullpath")) [external]  AtlasSetup/scripts/lcgPkg.sh:356
+                │                       │   │   ├─ basename "$fullpath" [external]  AtlasSetup/scripts/lcgPkg.sh:357
+                │                       │   │   ├─ tr ',' ' ' [external]  AtlasSetup/scripts/lcgPkg.sh:358
+                │                       │   │   └─ $() [branch]
+                │                       │   │       └─ $() [branch]
+                │                       │   │           ├─ dirname $(dirname "$fullpath") [external]  AtlasSetup/scripts/lcgPkg.sh:356
+                │                       │   │           └─ $() [branch]
+                │                       │   │               └─ $() [branch]
+                │                       │   │                   └─ dirname "$fullpath" [external]  AtlasSetup/scripts/lcgPkg.sh:356
+                │                       │   ├─ for dep in "${main_deps[@]}" [branch] ✔
+                │                       │   │   └─ process_dep() [function]  AtlasSetup/scripts/lcgPkg.sh:362 ✔
+                │                       │   │       ├─ arguments / values [branch] ✔
+                │                       │   │       │   ├─ dep_pkg = ${dep%%/*} [value] ✔
+                │                       │   │       │   └─ dep_buildinfo = ${LCG_DIR}/${dep_pkg}/${dep_version}/${platform}/.buildinfo_${dep_pkg}.txt [value] ✔
+                │                       │   │       ├─ $() [branch]
+                │                       │   │       │   └─ cut -d'/' -f2 [external]  AtlasSetup/scripts/lcgPkg.sh:366
+                │                       │   │       └─ if [ -e "${LCG_DIR}/${dep_pkg}/${dep_version}/${platform}/.buildinfo_${dep_pkg}.txt" ] ; [branch]
+                │                       │   │           └─ $() [branch]
+                │                       │   │               ├─ grep -oP '(?<=DEPENDS: ).*' "$dep_buildinfo" [external]  AtlasSetup/scripts/lcgPkg.sh:374
+                │                       │   │               ├─ tr ',' ' ' [external]  AtlasSetup/scripts/lcgPkg.sh:375
+                │                       │   │               ├─ cut -d'/' -f1 [external]  AtlasSetup/scripts/lcgPkg.sh:375
+                │                       │   │               └─ sed 's/-[^-]*$//' [external]  AtlasSetup/scripts/lcgPkg.sh:375
+                │                       │   └─ if [ "${3:-1}" = 1 ] ; [branch]
+                │                       │       └─ else [branch]
+                │                       │           └─ sort -u [external]  AtlasSetup/scripts/lcgPkg.sh:388
+                │                       └─ $() [branch] ✔
+                │                           ├─ find_full_paths() [function]  AtlasSetup/scripts/lcgPkg.sh:281 ✔
+                │                           │   ├─ arguments / values [branch] ✔
+                │                           │   │   ├─ packageName = $1 [value] ✔
+                │                           │   │   ├─ version = $2 [value] ✔
+                │                           │   │   ├─ compiler = $4 [value] ✔
+                │                           │   │   ├─ os = $3 [value] ✔
+                │                           │   │   └─ opt = ${5:-opt} [value] ✔
+                │                           │   └─ $() [branch] ✔
+                │                           │       ├─ get_lcg_release() [function]  AtlasSetup/scripts/lcgPkg.sh:393 ✔
+                │                           │       │   └─ $() [branch]
+                │                           │       │       └─ which root [builtin]  AtlasSetup/scripts/lcgPkg.sh:394
+                │                           │       ├─ get_platform_pattern() [function]  AtlasSetup/scripts/lcgPkg.sh:199 ✔
+                │                           │       │   └─ arguments / values [branch] ✔
+                │                           │       │       ├─ packageName = $1 [value] ✔
+                │                           │       │       ├─ compiler = * [value] ✔
+                │                           │       │       ├─ os = $2 [value] ✔
+                │                           │       │       └─ opt = ${4:-opt} [value] ✔
+                │                           │       ├─ /bin/bash -c ' shopt -s nullglob matches=("$1"/LCG_*/"$2"/"$3"/$4) if [ ${#matches[@]} -eq 0 ]; then matches=("$1"/LCG_*/"$2"/"$3"-*/$4) fi for fullpath in "${matches[@]}"; do [ -d "$fullpath" ] && printf "%s\n" "$fullpath" done ' _ " [external]  [bash]  AtlasSetup/scripts/lcgPkg.sh:304
+                │                           │       └─ sort -u -V [external]  AtlasSetup/scripts/lcgPkg.sh:313
+                │                           └─ head -n1 [external]  AtlasSetup/scripts/lcgPkg.sh:805
+                ├─ if [ -n "5.8" ] ; [branch]
+                │   └─ setopt shwordsplit [builtin]  AtlasSetup/scripts/lcgPkg.sh:12
+                └─ $() [branch]
+                    └─ uname -m [external]  AtlasSetup/scripts/lcgPkg.sh:16
+
+104 nodes  ·  0 dynamic  ·  0 unresolved

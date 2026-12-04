@@ -1,0 +1,112 @@
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace off
+
+asetup main,Athena,latest
+    └─ asetup("main,Athena,latest") [function]  swConfig/asetup/setup-Linux.sh:15
+        └─ asetup.sh [script]  AtlasSetup/scripts/asetup.sh:1
+            ├─ $() [substitution]  :27
+            │   ├─ readlink /proc/$$/exe [external]  :27
+            │   └─ awk -F "[/-]" '{print $NF}' [external]  :27
+            ├─ if [ -n "${asetup_script}" ] ;  :38
+            │   ├─ $() [substitution]  :39
+            │   │   └─ grep "^/" [external]  :39
+            │   ├─ $() [substitution]  :43
+            │   │   └─ dirname "$asetup_script" [external]  :43
+            │   └─ $() [substitution]  :44
+            │       └─ dirname "/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup" [external]  :44
+            ├─ if [ -n "$LC_ALL" ] && [ "$LC_ALL" != "C" ] ;  :85
+            │   ├─ locale [external]  :86
+            │   └─ grep -q "No such file or directory" [external]  :86
+            ├─ python --version [external]  :93
+            ├─ else  :97
+            │   └─ $() [substitution]  :98
+            │       ├─ mywhich("python3") [function]  call :98
+            │       │     def :50
+            │       │   ├─ if \env which which >/dev/null 2>&1 ;  :60
+            │       │   │   └─ which("<dynamic>") [function]  call :62  [imported]
+            │       │   │       ├─ alias [builtin]  /home/yesw/work/ShellTool/shflow-by-OpenCode/<snapshot>:4
+            │       │   │       ├─ eval typeset -f [builtin]  :5
+            │       │   │       └─ /usr/bin/which --tty-only --read-alias --read-functions --show-tilde --show-dot $@ [external]  [which]  :5
+            │       │   ├─ if [ -n "5.1.8(1)-release" ] ;  AtlasSetup/scripts/asetup.sh:68
+            │       │   │   └─ type -P "$cmd" [builtin]  :70
+            │       │   └─ elif  :71
+            │       │       └─ whence [unresolved]  command not found  :73
+            │       └─ mywhich("python2") [function]  call :98
+            │             def :50
+            │           ├─ if \env which which >/dev/null 2>&1 ;  :60
+            │           │   └─ which("<dynamic>") [function]  call :62  [imported]
+            │           │       ├─ alias [builtin]  /home/yesw/work/ShellTool/shflow-by-OpenCode/<snapshot>:4
+            │           │       ├─ eval typeset -f [builtin]  :5
+            │           │       └─ /usr/bin/which --tty-only --read-alias --read-functions --show-tilde --show-dot $@ [external]  [which]  :5
+            │           ├─ if [ -n "5.1.8(1)-release" ] ;  AtlasSetup/scripts/asetup.sh:68
+            │           │   └─ type -P "$cmd" [builtin]  :70
+            │           └─ elif  :71
+            │               └─ whence [unresolved]  command not found  :73
+            ├─ for opt in "$@"  :101
+            │   └─ case "$opt"  :103
+            │       ├─ case --test  :104
+            │       │   └─ $python [dynamic]  runtime value  :105
+            │       ├─ case --reset  :107
+            │       │   └─ if [ -n "${ASETUP_ENVFILE:+x}" ] && [ -f "${ASETUP_ENVFILE}" ] ;  :108
+            │       │       └─ source ${ASETUP_ENVFILE} [dynamic]  dynamic source  :110
+            │       └─ case --container  :113
+            │           └─ run-containerRelease.sh [script]  AtlasSetup/scripts/run-containerRelease.sh:1
+            │               ├─ if [[ -e $mySetup && ( $# -eq 0 || "$@" =~ "--rerun" ) ]] ;  :17
+            │               │   ├─ $() [substitution]  :19
+            │               │   │   ... max depth ...
+            │               │   └─ source ./$mySetup [dynamic]  dynamic source  :20
+            │               └─ else  :22
+            │                   ├─ alias py_readlink="python3 -c 'import os,sys;print(os.path.realpath(sys.argv[1]))'" [builtin]  :26
+            │                   ├─ alias py_stat="python3 -c 'import os,sys; print(int(os.path.getmtime(sys.argv[1])))'" [builtin]  :27
+            │                   ├─ $() [substitution]  :28
+            │                   │   ... max depth ...
+            │                   ├─ $() [substitution]  :29
+            │                   │   ... max depth ...
+            │                   ├─ if [[ $# -eq 0 ]] ;  :30
+            │                   │   ... max depth ...
+            │                   └─ else  :33
+            │                       ... max depth ...
+            ├─ $() [substitution]  AtlasSetup/scripts/asetup.sh:159
+            │   ├─ alias asetup [builtin]  :159
+            │   └─ cut -d= -f2 [external]  :159
+            ├─ $() [substitution]  :162
+            │   └─ grep "\--silent" [external]  :162
+            ├─ $() [substitution]  :163
+            │   └─ grep "\--simulate" [external]  :163
+            ├─ if [ -n "${AtlasSetup:+x}" ] && [ -f "/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/python/asetup.py" ] ;  :165
+            │   ├─ $() [substitution]  :168
+            │   │   ├─ mktemp "$tmpdir/asetup_XXXXXX.sh" [external]  :168
+            │   │   └─ mktemp "/home/yesw/work/ShellTool/shflow-by-OpenCode/asetup_XXXXXX.sh" [external]  :168
+            │   ├─ else  :176
+            │   │   ├─ $python [dynamic]  runtime value  :184
+            │   │   ├─ "${python[@]}" [dynamic]  ${python[@]}  :185
+            │   │   └─ $() [substitution]  :185
+            │   │       └─ $() [substitution]  :185
+            │   │           └─ get_shellLevel() [function]  call :185
+            │   │                 def :120
+            │   │               └─ if [[ "$shellName" == "zsh" ]] ;  :125
+            │   │                   ... max depth ...
+            │   ├─ if [ -e "$asetup_shellfile" ] && [ "$asetup_ret" -eq 0 ] ;  :188
+            │   │   └─ if [ -z "${asetup_sim}" ] ;  :192
+            │   │       └─ if [ -s "${asetup_shellfile}" ] ;  :193
+            │   │           └─ . ${asetup_shellfile} [dynamic]  dynamic source  :194
+            │   └─ if [ -e $asetup_shellfile ] && [ -z "${asetup_sim}" ] ;  :204
+            │       └─ rm -f ${asetup_shellfile} [external]  :205
+            ├─ $() [substitution]  :222
+            │   ├─ alias asetup [builtin]  :222
+            │   └─ cut -d= -f2 [external]  :222
+            └─ if [ "${asetup_newalias}" != "${asetup_alias}" ] ;  :223
+                ├─ if [ "${asetup_alias}" != "" ] ;  :224
+                │   └─ eval alias asetup=${asetup_alias} [builtin]  :225
+                └─ else  :226
+                    └─ unalias asetup [builtin]  :227
+
+147 nodes  ·  7 dynamic  ·  4 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [external]      external program
+  [builtin]       shell builtin
+  [dynamic]       target only known at run time
+  [unresolved]    could not be resolved
+  [substitution]  command substitution $( ... )
+

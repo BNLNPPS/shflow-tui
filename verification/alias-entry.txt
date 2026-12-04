@@ -1,0 +1,14 @@
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
+
+shflow_asetup --version
+    └─ shflow_asetup [alias] -> source /tmp/shflow-alias-target.sh.eRbry8
+        └─ shflow-alias-target.sh.eRbry8 [script]  /tmp/shflow-alias-target.sh.eRbry8:1 ✔
+            └─ shflow_alias_helper() [function]  call :3 ✔
+                  def :2
+
+3 nodes  ·  0 dynamic  ·  0 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [alias]         shell alias
+

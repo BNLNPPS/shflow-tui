@@ -1,0 +1,344 @@
+# shflow-tui
+
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+A runtime workflow chart for shell commands: a text tree, or an interactive
+[Textual](https://textual.textualize.io/) TUI with timing hotspots and the
+command output.
+
+`shflow` takes a command, as it is defined in your **current Bash or Zsh
+session**, and shows how it really runs:
+
+- **See** which functions, scripts, aliases, builtins and external programs it calls, and in what order
+- **Follow** only the path that actually ran (`--trace`), with variable values at the line where they were assigned
+- **Time** every step, and list the slowest commands (hotspots)
+- **Explore** the result in a 3-tab TUI (`--tui`): workflow tree with mouse and search, hotspots, command output
+
+```text
+$ source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh -q
+$ source ./shflow.sh
+$ shflow --trace showVersions asetup
+
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
+
+showVersions asetup  ⏱ 132ms 100%
+    └─ showVersions("asetup") [function]  swConfig/Post/showversions/menu.sh:15 ✔
+        └─ …/swConfig/showVersions.sh [script]  swConfig/showVersions.sh:1 ✔  ⏱ 132ms 100%
+            ├─ alrb_secondaryPackages = container [value]  :20 ✔
+            ├─ $() [substitution]  :21 ✔
+            │   └─ grep asetup [external]  :21 ✔
+            ├─ if [ $? -eq 0 ] ;  :22 ✔
+            │   └─ alrb_secondaryPackages = container dbrelease athena views lcgenv [value]  :23 ✔
+            [...]
+```
+
+---
+
+## Features
+
+| Feature | Description |
+|---|---|
+| Live environment | Sees the functions, aliases, variables and builtins that exist in your current shell |
+| Reached path | With `--trace`, unexecuted branches are pruned; `--all` shows them too |
+| Timing | Per-node wall-clock time and share, and a hotspots list ranked by exclusive time (Bash and Zsh) |
+| Arguments and locals | Function arguments are grouped under `arguments`; local assignments appear in place, at the line they ran |
+| Compact lines | `call` and `def` locations are on separate lines; a file name is dropped when it equals the previous one |
+| Self-explanatory tags | `[function]`, `[script]`, `[external]`, `[builtin]`, `[value]`, `[substitution]`, … with a legend at the end |
+| Python aware | Follows `python script.py`, `-m`, `-c` and Python shebangs with `ast`; with `--trace` unexecuted Python branches are pruned |
+| Polyglot scripts | Shell/Python scripts such as `athena.py` and `rucio-tui`: the shell header is shown, then the Python body it re-executes |
+| TUI | `--tui`: tabs for Workflow, Hotspots and Output; mouse click/scroll, selection by character, copy and search |
+| Other formats | ASCII tree (default), Mermaid and JSON |
+| LSP and AST | `bash-language-server` (Bash) or Shuck (Zsh) plus Tree-sitter; falls back to AST-only |
+
+---
+
+## Requirements
+
+- Linux (AlmaLinux 9 is the tested platform) or macOS, with Bash 4+ or Zsh 5+
+- Python ≥ 3.9 (checked by `shflow` at start-up)
+- Node.js and npm for `bash-language-server` (installed locally by `Build-env.sh` if missing)
+- Python packages in [`requirements.txt`](requirements.txt): `tree-sitter`, `tree-sitter-bash`, `tree-sitter-zsh`, `textual`
+- Optional: `shuck-cli` (Zsh LSP)
+
+---
+
+## Build the environment
+
+Run the builder directly; do **not** source it:
+
+```bash
+./Build-env.sh              # create .venv and .lsp
+./Build-env.sh --force      # recreate both
+./Build-env.sh --help
+```
+
+This creates:
+
+- `.venv/` — Python ≥ 3.9 virtual environment with the packages above (it installs `python3.11` with `dnf` if no suitable Python is found)
+- `.lsp/` — `bash-language-server`; if npm is not found, Node.js is downloaded to `.node/`
+
+`SHFLOW_PYTHON` selects the Python used for the venv, and `NODE_VERSION` the local Node.js version.
+
+---
+
+## Activate and run
+
+`shflow` must be a shell function: a child process cannot see your functions,
+aliases and variables, so do **not** run it as an executable.
+
+```bash
+source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh -q   # your own environment
+source /path/to/shflow/shflow.sh
+
+shflow showVersions Athena               # static analysis, does not run the command
+shflow --trace showVersions Athena       # run it and show the path that ran, with timing
+shflow --tui showVersions Athena         # the interactive UI
+```
+
+Source `shflow.sh` again after updating it. `shflow` checks that a usable
+Python (≥ 3.9) is found, in `.venv/bin/python` or `$SHFLOW_PYTHON` or `python3`,
+and otherwise tells you to run `Build-env.sh`.
+
+---
+
+## Reading the output
+
+### Tags and legend
+
+Every node ends with a tag, and the end of the output has a legend for the
+tags that appeared:
+
+| Tag | Meaning |
+|---|---|
+| `[function]` | function call (`call` location, then the `def` location on the next line) |
+| `[script]` | script that was sourced or executed |
+| `[external]` / `[builtin]` / `[alias]` | external program / shell builtin / alias (body expanded and traced) |
+| `[value]` | variable assignment (`name = value`) at the line it ran |
+| `[substitution]` | command substitution `$( … )` |
+| `[block]` | other grouped commands |
+| `[dynamic]` / `[unresolved]` | target only known at run time / could not be resolved |
+| `[failed]` | command exit status |
+
+Control-flow nodes (`if`, `elif`, `else`, `case`, loops, Python `try`/`except`)
+are named by their label and have no tag. `arguments` groups the function
+arguments (`$1`, `$@`, …).
+
+`✔` marks a node confirmed by the trace, `·` one that was not reached
+(`--all`). A bare `:LINE` refers to the closest earlier printed file.
+
+### File paths
+
+A header line `…  =  <directory>` names the directory that is shortened to `…`
+in the rest of the output. It is the shared directory that saves the most
+characters, so a few files outside it keep their full path. Paths under
+`ATLAS_LOCAL_ROOT_BASE` are shown relative to it.
+
+### Timing
+
+With `--trace`, nodes show `⏱ time share% ×count`. The *hotspots* list at the
+end ranks commands by **exclusive** time (the gap until the next traced
+command), so it adds up to the total run time, and names the source file and
+line where the command ran. Commands from shflow itself, and commands without
+a source file (child `sh -c` shells spawned inside a program, e.g. ROOT/Cling
+startup probes), are not ranked; their time folds into the previous located
+command, which is the one that was actually running. Tree times are inclusive
+and can overlap for concurrent pipelines. Use `--no-timing`, `--min-time SEC`
+and `--hotspots N` to tune it.
+
+---
+
+## The TUI (`--tui`)
+
+`--tui` switches the output from text to an interactive screen with three tabs
+(it implies `--trace`; it needs a terminal and falls back to text otherwise).
+
+![shflow --tui tracing python3 -m AthExHelloWorld.HelloWorldConfig](Screenshot-shflow_tui.png)
+
+*The Workflow tab tracing `python3 -m AthExHelloWorld.HelloWorldConfig` in zsh.*
+
+| Tab | Content |
+|---|---|
+| **1 Workflow** | the runtime tree |
+| **2 Hotspots** | sortable table of the slowest commands |
+| **3 Output** | the command's stdout and stderr |
+
+**Workflow tab:** click a node (or press Space/Enter) to open or close it;
+scroll with the mouse wheel. Drag to select characters (also in Hotspots); `y` or
+`Ctrl+C` copies the selection (or the cursor line), `Y` copies the node's
+subtree, `Esc` clears. In the Output tab, dragging selects characters. Shift+drag uses the terminal's own
+selection.
+
+| Key | Action |
+|---|---|
+| `/` | search: plain text, or a regex with the prefix `r:` (lowercase pattern = ignore case) |
+| `n` / `N` | next / previous match |
+| `f` | filter: hide branches without a match |
+| `Esc` | clear the search |
+| `→` / `←` | expand / collapse (or go to the parent) |
+| `*` / `x` / `z` | expand the subtree / expand all / collapse all |
+
+**Hotspots tab:** click a column header to sort; `Enter` jumps to the node in
+the workflow. **Output tab:** scrollable, with the same `/` search.
+Global keys: `1` `2` `3` or click to switch tabs, `?` help, `q` quit. After
+the UI closes, `--output FILE` still saves the command output, but `--output -`
+and `--show-output` do not print it again: the Output tab already showed it.
+
+---
+
+## Options
+
+| Option | Meaning |
+|---|---|
+| `--trace` | Run the command under shell tracing (opt-in; **executes the command**) |
+| `--tui` | Interactive 3-tab UI instead of text (implies `--trace`) |
+| `--executed-only` | Show only reached paths (default with `--trace`) |
+| `--all` | With `--trace`, also show unexecuted static branches |
+| `--main-flow` | Show only function calls, script sourcing and execution |
+| `--hide-functions NAMES` | Hide calls (with subtrees) to comma-separated names, classes or globs; repeatable |
+| `--depth N` | Maximum depth (default 8) |
+| `--max-nodes N` | Maximum rendered nodes (default 250) |
+| `--format ascii\|mermaid\|json` | Output format (default `ascii`) |
+| `--no-color`, `--ascii` | No ANSI colors; ASCII-only connectors |
+| `--show-builtins` | Include `echo`, `printf`, `local`, … |
+| `--no-python` | Do not follow Python commands/scripts |
+| `--no-assignments` | Hide captured variable and argument values |
+| `--no-timing` | Hide times and the hotspot summary |
+| `--min-time SEC` | Hide node times below SEC seconds (default `0.001`) |
+| `--hotspots N` | List the N slowest commands (default 8; 0 disables) |
+| `--output FILE` | Save command stdout+stderr to FILE; `-` prints it (needs `--trace`) |
+| `--show-output N` | Show the last N lines of the command output |
+| `--keep` | Keep the captured snapshot and print its path |
+| `--verbose` | Print LSP/snapshot diagnostics |
+| `--lsp-server PATH` | Override the LSP executable |
+| `--no-lsp` | AST-only analysis |
+| `--version` | Print the version and exit |
+| `--` | End of `shflow` options |
+
+Environment variables:
+
+| Variable | Effect |
+|---|---|
+| `SHFLOW_TRACE=1` / `SHFLOW_KEEP=1` | Same as `--trace` / `--keep` |
+| `SHFLOW_PYTHON` | Python interpreter to use |
+| `SHFLOW_BASH_LSP` / `SHFLOW_ZSH_LSP` | Override `bash-language-server` / `shuck` |
+| `SHFLOW_LSP_SERVER`, `SHFLOW_LSP_ARGS` | Force one LSP executable and its arguments |
+| `SHFLOW_NO_LSP=1` | Disable the LSP |
+
+---
+
+## Examples
+
+```bash
+# Reached path with timing and the command output
+shflow --trace --output - --depth 15 lcgPkg -D ROOT 6.32.06,gcc14
+
+# Only the high-level flow
+shflow --trace --main-flow showVersions Athena
+
+# Explore interactively
+shflow --tui --depth 15 lcgPkg -d Python 3.11.9,gcc14
+
+# Explore a Python configuration interactively
+shflow --tui --trace --output - --max-nodes 1000 --depth 20 python3 -m AthExHelloWorld.HelloWorldConfig
+
+# Save the output, print the chart
+shflow --trace --output /tmp/showVersions.out showVersions Athena
+
+# Machine-readable graph
+shflow --trace --format json showVersions asetup > flow.json
+```
+
+If the traced command fails, `shflow` adds an `exit status N [failed]` node
+with the last output lines. Python commands are expanded too, with `--trace`
+via `shflow_pytrace.py`; without `--trace` the Python chart is static and shows
+every branch.
+
+Aliases work like functions. An entry command whose first word is an alias is
+re-parsed through `eval` before it runs (both shells expand aliases when a
+line is parsed, never when the word comes from `"$@"`), so
+`shflow --trace asetup --version` with `asetup='source $AtlasSetup/scripts/
+asetup.sh'` executes the alias instead of failing with status 127. The graph
+expands alias bodies the same way — body text plus the invocation arguments —
+so the sourced script and everything it calls appears under the `[alias]` node.
+
+---
+
+## How it works
+
+```text
+current shell
+  │
+  ├─ shflow() shim (shflow.sh)
+  │    ├─ snapshot: declare -F/-f, alias, declare -p      (Bash)
+  │    │            whence, functions, typeset            (Zsh)
+  │    └─ optional trace: PS4 with time, pid, file, line  (Bash)
+  │                       TRAPDEBUG with timestamps       (Zsh)
+  │
+  ├─ shflow.py
+  │    ├─ LSP: bash-language-server / shuck
+  │    ├─ Tree-sitter: tree-sitter-bash / tree-sitter-zsh
+  │    └─ graph builder + timing → ASCII / Mermaid / JSON
+  │
+  └─ shflow_tui.py (--tui): Textual app with the 3 tabs
+```
+
+The runtime snapshot is the source of truth for what exists in the shell, and
+the trace for which branches ran and how long they took.
+
+### Bash and Zsh
+
+| Layer | Bash | Zsh |
+|---|---|---|
+| Function lookup | `declare -F` + `extdebug` | `whence -a -v`, `functions_source` |
+| Variables | `declare -p` | `typeset -p`, `env` |
+| Trace | `PS4` + `BASH_SOURCE`/`FUNCNAME` | `TRAPDEBUG` + `funcstack` |
+| LSP | `bash-language-server` | `shuck` |
+| Parser | `tree-sitter-bash` | `tree-sitter-zsh` |
+
+Zsh records the command's source line via `funcfiletrace`; line matching and
+some local values are still less exact than in Bash.
+
+---
+
+## Safety
+
+`--trace` and `--tui` **execute the command**. Use them only for read-only
+commands, or inside a sandbox or container. Without them, `shflow` does static
+analysis and does not run anything.
+
+---
+
+## Limitations
+
+- Shell is dynamic: `eval`, command names built from variables, `xargs` and `find -exec` may stay `[dynamic]` or `[unresolved]`.
+- Only assignments written in the script text are shown (not `read`, `eval` or loop variables); repeated assignments at one line show the last value.
+- Aliases and functions are captured from the current shell, not from child or remote shells.
+- Cross-interpreter tracing is best effort (Bash children via `BASH_ENV`/`SHELLOPTS`, Zsh children via `ZDOTDIR`; `python`/`python3` started by name go through `PATH` shims that record executed lines).
+- Python started by absolute path (for example `rucio-tui`'s `$myDir/python3 -I`) cannot be line-traced; it is shown statically, marked `static only`, with all branches.
+- The chart is a workflow tree, not a data-flow or side-effect analysis.
+- Very large workflows are truncated by `--depth` and `--max-nodes`.
+
+---
+
+## Development
+
+```bash
+.venv/bin/python test_tui.py      # headless TUI tests (Textual Pilot)
+./verify.sh                        # runs the verification commands (needs ATLAS setup)
+```
+
+[`verify.sh`](verify.sh) runs `showVersions` and `lcgPkg -D ROOT 6.32.06,gcc14`;
+saved outputs are in [`verification/`](verification/).
+
+### Project layout
+
+| File | Purpose |
+|---|---|
+| `shflow.sh` | Shell shim: captures the live environment, runs the trace, checks Python |
+| `shflow.py` | Snapshot loader, LSP client, AST extractor, resolver, timing, renderers |
+| `shflow_tui.py` | Textual TUI (`--tui`) |
+| `shflow_pytrace.py` | Records executed Python lines under `--trace` |
+| `Build-env.sh` | Builds `.venv` and `.lsp` (AlmaLinux 9) |
+| `requirements.txt` | Python dependencies |
+| `test_tui.py` | Headless TUI tests |
+| `verify.sh`, `verification/` | Verification script and captured output |

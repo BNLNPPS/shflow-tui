@@ -1,0 +1,17 @@
+shflow  ·  zsh 5.8  ·  LSP shuck 0.2.12  ·  trace on
+
+shflow_asetup --version  ⏱ 5ms 100%
+    └─ shflow_asetup [alias] -> source /tmp/shflow-alias-target.sh.eRbry8
+        └─ shflow-alias-target.sh.eRbry8 [script]  /tmp/shflow-alias-target.sh.eRbry8:1 ✔
+            └─ shflow_alias_helper() [function]  call :3 ✔
+                  def :2
+
+3 nodes  ·  0 dynamic  ·  0 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [alias]         shell alias
+
+hotspots (exclusive time per command)  ·  total 5ms
+       4ms   81%  echo helper-ran  /tmp/shflow-alias-target.sh.eRbry8:2
+

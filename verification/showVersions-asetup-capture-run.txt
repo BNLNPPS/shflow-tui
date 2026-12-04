@@ -1,0 +1,93 @@
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
+
+showVersions asetup  ⏱ 132ms 100%
+    └─ showVersions("asetup") [function]  swConfig/Post/showversions/menu.sh:15 ✔
+        └─ /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/showVersions.sh -> showVersions.sh [script]  swConfig/showVersions.sh:1 ✔  ⏱ 132ms 100%
+            ├─ alrb_secondaryPackages = container [value]  :20 ✔
+            ├─ $() [substitution]  :21 ✔  ⏱ 2ms 1%
+            │   └─ grep asetup [external]  :21 ✔  ⏱ 2ms 1%
+            ├─ if [ $? -eq 0 ] ;  :22 ✔
+            │   └─ alrb_secondaryPackages = container dbrelease athena views lcgenv [value]  :23 ✔
+            ├─ $() [substitution]  :143 ✔  ⏱ 2ms 1%
+            │   └─ /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/utilities/wrapper_parseOptions.sh -> wrapper_parseOptions.sh [script]  utilities/wrapper_parseOptions.sh:1 ✔  ⏱ 2ms 1%
+            │       ├─ arguments ✔
+            │       │   ├─ alrb_shell = bash [value]  :19 ✔
+            │       │   ├─ alrb_shortopts = h [value]  :20 ✔
+            │       │   ├─ alrb_longopts = help,show:,cmtConfig: [value]  :21 ✔
+            │       │   └─ alrb_prog = showVersions.sh [value]  :22 ✔
+            │       ├─ $() [substitution]  :25 ✔  ⏱ 1ms
+            │       │   └─ getopt -T [external]  :25 ✔  ⏱ 1ms
+            │       └─ if [ $? -eq 4 ] ;  :26 ✔
+            │           ├─ $() [substitution]  :27 ✔
+            │           │   └─ getopt -o h --long help,show:,cmtConfig: -n showVersions.sh -- asetup [external]  :27 ✔
+            │           └─ alrb_opts = -- [value]  :27 ✔
+            ├─ alrb_opts = -- [value]  swConfig/showVersions.sh:143 ✔
+            ├─ eval set -- '-- '\''asetup'\''' [builtin]  :148 ✔
+            ├─ if [ "$*" != "" ] ;  :179 ✔  ⏱ 1ms 1%
+            │   ├─ $() [substitution]  :180 ✔  ⏱ 1ms 1%
+            │   │   └─ tr '[:upper:]' '[:lower:]' [external]  :180 ✔  ⏱ 1ms 1%
+            │   └─ alrb_ListPackages = asetup [value]  :180 ✔
+            ├─ functions.sh [script]  swConfig/functions.sh:1 ✔
+            └─ for alrb_requestedTool in asetup  swConfig/showVersions.sh:191 ✔  ⏱ 112ms 85%
+                ├─ $() [substitution]  :192 ✔
+                │   └─ alrb_fn_getSynonymInfo("asetup", "tool") [function]  call :192 ✔
+                │         def swConfig/functions.sh:83
+                │       ├─ $() [substitution]  :97 ✔  ⏱ 4ms 3%
+                │       │   └─ grep -i ,asetup, /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/synonyms.txt [external]  :97 ✔  ⏱ 4ms 3% ×2
+                │       └─ if [ $? -eq 0 ] ;  :98 ✔  ⏱ 3ms 2%
+                │           └─ cut -f 4 -d , [external]  :99 ✔  ⏱ 3ms 2% ×2
+                ├─ alrb_tool = asetup [value]  swConfig/showVersions.sh:192 ✔
+                ├─ alrb_fn_sourceFunctions("asetup") [function]  call :207 ✔  ⏱ 53ms 40%
+                │     def swConfig/functions.sh:13
+                │   ├─ arguments ✔
+                │   │   └─ alrb_tool = asetup [value]  :15 ✔
+                │   ├─ $() [substitution]  :18 ✔  ⏱ 50ms 38%
+                │   │   └─ type -t alrb_fn_asetupDepend [builtin]  :18 ✔  ⏱ 50ms 38% ×2
+                │   └─ if [[ 0 -ne 0 ]] || [[ ",Pass1,AtlasSetup,asetup," != "function" ]] ;  :20 ✔
+                │       └─ if [ -e "/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/asetup/functions-Linux.sh" ] ;  :21 ✔
+                │           └─ functions-Linux.sh [script]  swConfig/asetup/functions-Linux.sh:1 ✔
+                ├─ $() [substitution]  swConfig/showVersions.sh:208 ✔
+                │   └─ type -t alrb_fn_asetupShowVersions [builtin]  :208 ✔
+                └─ if [ $? -eq 0 ] ;  :209 ✔  ⏱ 59ms 45%
+                    └─ alrb_fn_asetupShowVersions() [function]  call :210 ✔  ⏱ 59ms 45%
+                          def swConfig/asetup/functions-Linux.sh:186
+                        ├─ $() [substitution]  :188 ✔
+                        │   └─ alrb_fn_getInstallDir("asetup") [function]  call :188 ✔
+                        │         def swConfig/functions.sh:382
+                        │       ├─ arguments ✔
+                        │       │   ... max depth ...
+                        │       ├─ alrb_fn_sourceFunctions("asetup") [function]  call :387 ✔
+                        │       │     def :13
+                        │       │   ... max depth ...
+                        │       ├─ $() [substitution]  :393 ✔
+                        │       │   ... max depth ...
+                        │       ├─ alrb_toolDir = AtlasSetup [value]  :393 ✔
+                        │       └─ $() [substitution]  :400 ✔  ⏱ 48ms 37%
+                        │           ... max depth ...
+                        ├─ alrb_toolDir = /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup [value]  swConfig/asetup/functions-Linux.sh:188 ✔
+                        └─ if [ -e /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/.alrb/mapfile.txt ] ;  :189 ✔
+                            ├─ cat /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/.alrb/mapfile.txt [external]  :192 ✔
+                            ├─ cut -f 4- -d ' [external]  :192 ✔
+                            ├─ column -t -s ' [external]  :192 ✔
+                            ├─ sed -e 's/^/ --> /g' -e 's/\([[:space:]]\)current/\1default/g' [external]  :192 ✔
+                            └─ sort [external]  :192 ✔
+
+75 nodes  ·  0 dynamic  ·  0 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [external]      external program
+  [builtin]       shell builtin
+  [value]         variable assignment (name = value) at the line it ran
+  [substitution]  command substitution $( ... )
+
+hotspots (exclusive time per command)  ·  total 132ms
+      50ms   38% ×2  type -t alrb_fn_asetupDepend  swConfig/functions.sh:18
+      48ms   37%  type -t alrb_fn_asetupGetRelativeDir  swConfig/functions.sh:400
+       4ms    3% ×2  grep -i ,asetup, /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/synonyms.txt  swConfig/functions.sh:97
+       3ms    2% ×2  cut -f 4 -d ,  swConfig/functions.sh:99
+       2ms    2%  env LC_ALL=C sort  swConfig/asetup/functions-Linux.sh:192
+       2ms    1%  /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/showVersions.sh asetup  swConfig/Post/showversions/menu.sh:17
+       2ms    1%  /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/utilities/wrapper_parseOptions.sh bash h hel…  swConfig/showVersions.sh:143
+       2ms    1%  source /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/functions.sh  swConfig/showVersions.sh:189
+

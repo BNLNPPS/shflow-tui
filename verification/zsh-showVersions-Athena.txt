@@ -1,0 +1,75 @@
+shflow  ·  zsh 5.8  ·  LSP shuck 0.2.11  ·  trace on
+
+showVersions Athena
+    └─ showVersions() [function]  swConfig/Post/showversions/menu.sh:15 ✔
+        └─ /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/showVersions.sh -> showVersions.sh [script]  swConfig/showVersions.sh:1 ✔
+            ├─ arguments / values [branch] ✔
+            │   ├─ alrb_ListPackages = athena [value] ✔
+            │   ├─ alrb_secondaryPackages = container dbrelease athena views lcgenv [value] ✔
+            │   └─ alrb_opts = -- [value] ✔
+            ├─ eval set -- '-- '\''Athena'\''' [builtin]  swConfig/showVersions.sh:148 ✔
+            ├─ functions.sh [script]  swConfig/functions.sh:1 ✔
+            ├─ $() [branch] ✔
+            │   ├─ grep asetup [external]  swConfig/showVersions.sh:21 ✔
+            │   └─ /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/utilities/wrapper_parseOptions.sh -> wrapper_parseOptions.sh [script]  utilities/wrapper_parseOptions.sh:1 ✔
+            │       ├─ arguments / values [branch] ✔
+            │       │   └─ alrb_opts = -- [value] ✔
+            │       ├─ $() [branch] ✔
+            │       │   └─ getopt -T [external]  utilities/wrapper_parseOptions.sh:25 ✔
+            │       └─ if [ $? -eq 4 ] ; [branch] ✔
+            │           ├─ $() [branch] ✔
+            │           │   └─ getopt -o h --long help,show:,cmtConfig: -n showVersions.sh -- Athena [external]  utilities/wrapper_parseOptions.sh:27 ✔
+            │           └─ else [branch]
+            │               └─ $() [branch]
+            │                   └─ /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/utilities/wrapper_getopt_parser.sh $alrb_shortopts $alrb_longopts "$@" [external]  [wrapper_getopt_parser.sh]  utilities/wrapper_parseOptions.sh:30
+            ├─ while [ $# -gt 0 ] ; [branch]
+            │   └─ case $1 [branch]
+            │       └─ case --show [branch]
+            │           └─ $() [branch]
+            │               └─ tr '[:upper:]' '[:lower:]' [external]  swConfig/showVersions.sh:161
+            ├─ if [ "$*" != "" ] ; [branch] ✔
+            │   └─ $() [branch] ✔
+            │       └─ tr '[:upper:]' '[:lower:]' [external]  swConfig/showVersions.sh:180 ✔
+            └─ for alrb_requestedTool in athena [branch] ✔
+                ├─ $() [branch] ✔
+                │   ├─ alrb_fn_getSynonymInfo() [function]  swConfig/functions.sh:83 ✔
+                │   │   ├─ $() [branch] ✔
+                │   │   │   └─ grep -i ,athena, /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/swConfig/synonyms.txt [external]  swConfig/functions.sh:97 ✔
+                │   │   └─ if [ $? -eq 0 ] ; [branch]
+                │   │       └─ cut -f $alrb_pos -d "," [external]  swConfig/functions.sh:99
+                │   └─ type -t alrb_fn_${alrb_tool}ShowVersions [builtin]  swConfig/showVersions.sh:208
+                ├─ if [ $? -ne 0 ] ; [branch] ✔
+                │   └─ if [ "container dbrelease athena views lcgenv" != "" ] ; [branch] ✔
+                │       ├─ $() [branch] ✔
+                │       │   └─ grep athena [external]  swConfig/showVersions.sh:195 ✔
+                │       └─ if [ $? -eq 0 ] ; [branch] ✔
+                │           ├─ $() [branch] ✔
+                │           │   └─ type -t alrb_fn_athenaShowVersions [builtin]  swConfig/showVersions.sh:197 ✔
+                │           └─ if [ $? -eq 0 ] ; [branch] ✔
+                │               └─ alrb_fn_athenaShowVersions() [function]  swConfig/showVersions.sh:74 ✔
+                │                   └─ if [ -e /cvmfs/atlas.cern.ch/repo/sw/tags ] ; [branch] ✔
+                │                       ├─ cat /cvmfs/atlas.cern.ch/repo/sw/tags [external]  swConfig/showVersions.sh:81 ✔
+                │                       ├─ sed -e 's/VO-atlas-/ /' [external]  swConfig/showVersions.sh:81 ✔
+                │                       ├─ grep -e '[[:alnum:]]*-[0-9\.]*[[:alnum:]]*-' [external]  swConfig/showVersions.sh:81 ✔
+                │                       ├─ sort -uf [external]  swConfig/showVersions.sh:81 ✔
+                │                       └─ if [ -e /cvmfs/atlas-nightlies.cern.ch/repo/sw/tags ] ; [branch] ✔
+                │                           ├─ sed -e 's/^/ /' /cvmfs/atlas-nightlies.cern.ch/repo/sw/tags [external]  swConfig/showVersions.sh:84 ✔
+                │                           └─ sort [external]  swConfig/showVersions.sh:84 ✔
+                ├─ if [ $? -eq 0 ] ; [branch] ✔
+                │   └─ alrb_fn_${alrb_tool}ShowVersions -> alrb_fn_athenaShowVersions() [function]  swConfig/showVersions.sh:74 ✔
+                │       └─ if [ -e /cvmfs/atlas.cern.ch/repo/sw/tags ] ; [branch] ✔
+                │           ├─ cat /cvmfs/atlas.cern.ch/repo/sw/tags [external]  swConfig/showVersions.sh:81 ✔
+                │           ├─ sed -e 's/VO-atlas-/ /' [external]  swConfig/showVersions.sh:81 ✔
+                │           ├─ grep -e '[[:alnum:]]*-[0-9\.]*[[:alnum:]]*-' [external]  swConfig/showVersions.sh:81 ✔
+                │           ├─ sort -uf [external]  swConfig/showVersions.sh:81 ✔
+                │           └─ if [ -e /cvmfs/atlas-nightlies.cern.ch/repo/sw/tags ] ; [branch] ✔
+                │               ├─ sed -e 's/^/ /' /cvmfs/atlas-nightlies.cern.ch/repo/sw/tags [external]  swConfig/showVersions.sh:84 ✔
+                │               └─ sort [external]  swConfig/showVersions.sh:84 ✔
+                └─ if [ -e $alrb_toolDir/.alrb/mapfile.txt ] ; [branch]
+                    ├─ cat $alrb_toolDir/.alrb/mapfile.txt [external]  swConfig/showVersions.sh:217
+                    ├─ cut -f 4- -d "|" [external]  swConfig/showVersions.sh:217
+                    ├─ column -t -s "|" [external]  swConfig/showVersions.sh:217
+                    ├─ sed -e 's/^/ --> /g' -e 's/\([[:space:]]\)current/\1default/g' [external]  swConfig/showVersions.sh:217
+                    └─ sort [external]  swConfig/showVersions.sh:217
+
+70 nodes  ·  0 dynamic  ·  0 unresolved

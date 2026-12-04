@@ -1,0 +1,16 @@
+blas-0.3.20.openblas
+cfitsio-3.48
+Davix-0.8.7
+fftw-3.3.10
+gl2ps-1.4.2
+GSL-2.7
+jsonmcpp-3.11.3
+libxml2-2.10.4
+mysql-10.5.20
+numpy-1.26.4
+protobuf-4.25.4
+Python-3.11.9
+tbb-2021.10.0
+Vc-1.4.5
+vdt-0.4.4
+xrootd-5.7.1

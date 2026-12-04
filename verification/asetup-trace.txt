@@ -1,0 +1,97 @@
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
+
+asetup main,Athena,latest  ⏱ 6.32s 100%
+    └─ asetup("main,Athena,latest") [function]  swConfig/asetup/setup-Linux.sh:15 ✔
+        └─ asetup.sh [script]  AtlasSetup/scripts/asetup.sh:1 ✔
+            ├─ asetup_script = /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/asetup.sh [value]  :26 ✔
+            ├─ $() [substitution]  :27 ✔  ⏱ 2ms
+            │   ├─ readlink /proc/1232725/exe [external]  :27 ✔
+            │   └─ awk -F '[/-]' '{print $NF}' [external]  :27 ✔  ⏱ 2ms
+            ├─ if [ -n "${AtlasSetup:+x}" ] ;  :34 ✔
+            │   └─ asetup_asetup = /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup [value]  :35 ✔
+            ├─ if [ -n "/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/asetup.sh" ] ;  :38 ✔  ⏱ 4ms
+            │   ├─ $() [substitution]  :39 ✔  ⏱ 1ms
+            │   │   └─ grep '^/' [external]  :39 ✔  ⏱ 1ms
+            │   ├─ asetup_abs = /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/asetup.sh [value]  :39 ✔
+            │   ├─ $() [substitution]  :43 ✔  ⏱ 1ms
+            │   │   └─ dirname /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/asetup.sh [external]  :43 ✔  ⏱ 1ms
+            │   ├─ AtlasSetup = /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts [value]  :43 ✔
+            │   ├─ $() [substitution]  :44 ✔  ⏱ 1ms
+            │   │   └─ dirname /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts [external]  :44 ✔  ⏱ 1ms
+            │   └─ AtlasSetup = /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup [value]  :44 ✔
+            ├─ python --version [external]  :93 ✔  ⏱ 149ms 2%
+            ├─ $() [substitution]  :159 ✔
+            │   ├─ alias asetup [builtin]  :159 ✔
+            │   └─ cut -d= -f2 [external]  :159 ✔
+            ├─ $() [substitution]  :162 ✔  ⏱ 2ms
+            │   └─ grep '\--silent' [external]  :162 ✔  ⏱ 2ms
+            ├─ $() [substitution]  :163 ✔  ⏱ 2ms
+            │   └─ grep '\--simulate' [external]  :163 ✔  ⏱ 2ms
+            ├─ if [ -n "${AtlasSetup:+x}" ] && [ -f "/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/python/asetup.py" ] ;  :165 ✔  ⏱ 228ms 4%
+            │   ├─ tmpdir = /tmp [value]  :166 ✔
+            │   ├─ $() [substitution]  :168 ✔  ⏱ 3ms
+            │   │   ├─ mktemp /tmp/asetup_XXXXXX.sh [external]  :168 ✔  ⏱ 1ms
+            │   │   └─ mktemp /tmp/asetup_XXXXXX.sh [external]  :168 ✔  ⏱ 1ms
+            │   ├─ asetup_shellfile = /tmp/asetup_ZD99Qs.sh [value]  :168 ✔
+            │   ├─ asetup_shellfile = /tmp/asetup_ZD99Qs.sh [value]  :168 ✔
+            │   ├─ else  :176 ✔  ⏱ 149ms 2%
+            │   │   ├─ python --version [external]  :184 ✔  ⏱ 148ms 2%
+            │   │   ├─ "${python[@]}" -> asetup.py /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/python/asetup.py --shell /tmp/asetup_ZD99Qs.sh --shellLevel=4 --parentSourced=0 --asetupArgs=main,Athena,latest mai… [script]  AtlasSetup/python/asetup.py:1  [python] ✔
+            │   │   │   └─ if __name__ == '__main__'  :298 ✔
+            │   │   │       ├─ try  :300 ✔
+            │   │   │       │   └─ main() [function]  call :302  [python] ✔
+            │   │   │       │         def :48
+            │   │   │       │       ├─ TopOptions.__init__() [function]  call :54  [python] ✔
+            │   │   │       │       │     def AtlasSetup/python/asetupTopOptions.py:26
+            │   │   │       │       ├─ TopOptions.parse() [function]  call AtlasSetup/python/asetup.py:55  [python] ✔
+            │   │   │       │       │     def AtlasSetup/python/asetupTopOptions.py:32
+            │   │   │       │       │   ├─ for (idx, arg) in enumerate(argAll)  :39 ✔
+            │   │   │       │       │   │   ├─ re_asetupGroup.match arg [builtin]  :61 ✔
+            │   │   │       │       │   │   ├─ re_asetupGroupAssign.match arg [builtin]  :63 ✔
+            │   │   │       │       │   │   └─ elif release is None and arg[0] != '-'  :77 ✔
+            │   │   │       │       │   │       └─ for item in items  :79 ✔
+            │   │   │       │       │   │           ├─ re_nightly.match item [builtin]  :80 ✔
+            │   │   │       │       │   │           ├─ re_stableRel.match item [builtin]  :80 ✔
+            │   │   │       │       │   │           └─ re_cmtNightly.match item [builtin]  :82 ✔
+            │   │   │       │       │   └─ ... output truncated ...
+            │   │   │       └─ sys.exit status [builtin]  AtlasSetup/python/asetup.py:321 ✔
+            │   │   └─ $() [substitution]  AtlasSetup/scripts/asetup.sh:185 ✔
+            │   │       └─ $() [substitution]  :185 ✔
+            │   │           └─ get_shellLevel() [function]  call :185 ✔
+            │   │                 def :120
+            │   │               ├─ arguments ✔
+            │   │               │   └─ shellLevel = 6 [value]  :144 ✔
+            │   │               └─ myName = /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/asetup.sh [value]  :121 ✔
+            │   ├─ if [ -e "/tmp/asetup_ZD99Qs.sh" ] && [ "0" -eq 0 ] ;  :188 ✔
+            │   │   └─ if [ -z "${asetup_sim}" ] ;  :192 ✔
+            │   │       └─ if [ -s "/tmp/asetup_ZD99Qs.sh" ] ;  :193 ✔
+            │   │           └─ . /tmp/asetup_ZD99Qs.sh [unresolved]  source not found  :194 ✔
+            │   └─ if [ -e /tmp/asetup_ZD99Qs.sh ] && [ -z "${asetup_sim}" ] ;  :204 ✔  ⏱ 77ms 1%
+            │       └─ rm -f /tmp/asetup_ZD99Qs.sh [external]  :205 ✔  ⏱ 77ms 1%
+            ├─ if [ -n "${asetup_asetup:+x}" ] ;  :215 ✔
+            │   └─ AtlasSetup = /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup [value]  :216 ✔
+            └─ $() [substitution]  :222 ✔  ⏱ 75ms 1%
+                ├─ alias asetup [builtin]  :222 ✔
+                └─ cut -d= -f2 [external]  :222 ✔  ⏱ 75ms 1%
+
+462 nodes  ·  0 dynamic  ·  1 unresolved  ·  truncated
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [external]      external program
+  [builtin]       shell builtin
+  [unresolved]    could not be resolved
+  [value]         variable assignment (name = value) at the line it ran
+  [substitution]  command substitution $( ... )
+
+hotspots (exclusive time per command)  ·  total 6.32s
+     863ms   14% ×1766  '[' -d /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-opt/2026-12-02…  /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-opt/2026-12-02T2100/AthenaExternals/25.0.82/InstallArea/x86_64-el9-gcc15-opt/setup.sh:48
+     617ms   10% ×7  exec /home/yesw/.pyenv/versions/3.11.13/bin/python --version  /home/yesw/.pyenv/libexec/pyenv-exec:48
+     543ms    9% ×582  cd /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-opt/2026-12-02T210…  /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-opt/2026-12-02T2100/AthenaExternals/25.0.82/InstallArea/x86_64-el9-gcc15-opt/setup.sh:49
+     209ms    3%  grep -e CERN  swConfig/python/pythonFix-Linux.sh:46
+     202ms    3% ×582  pwd  /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-opt/2026-12-02T2100/AthenaExternals/25.0.82/InstallArea/x86_64-el9-gcc15-opt/setup.sh:49
+     141ms    2%  echo '/cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-opt/2026-12-02T…  /tmp/asetup_ZD99Qs.sh:90
+     119ms    2%  find /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/Cmake/4.4.0 -type d -name bin  swConfig/cmake/setup-Linux.sh:17
+     102ms    2% ×6  type python  utilities/getCurrentEnv.sh:20
+  20 traced command(s) without a source file (child shells) are folded into the previous command
+
