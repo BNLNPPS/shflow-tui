@@ -38,11 +38,21 @@ for _p in (sys.prefix, sys.exec_prefix):
         _prefixes.add(os.path.join(_p, "lib64"))
 skip = tuple(_prefixes)
 seen = set()
+# First-execution order: shflow uses it to tell which file a dynamic call
+# such as runpy.run_path(...) started executing right after its call site.
+order = []
+
+
+def _record(name, line):
+    key = (name, line)
+    if key not in seen:
+        seen.add(key)
+        order.append(key)
 
 
 def local_trace(frame, event, arg):
     if event == "line":
-        seen.add((frame.f_code.co_filename, frame.f_lineno))
+        _record(frame.f_code.co_filename, frame.f_lineno)
     return local_trace
 
 
@@ -50,7 +60,7 @@ def global_trace(frame, event, arg):
     name = frame.f_code.co_filename
     if name.startswith("<") or name.startswith(skip):
         return None
-    seen.add((name, frame.f_lineno))
+    _record(name, frame.f_lineno)
     return local_trace
 
 
@@ -58,7 +68,10 @@ def dump():
     if not out:
         return
     with open(out, "a") as handle:
-        for name, line in sorted(seen):
+        # Marker for shflow: the entries below are in first-execution order
+        # (older logs were a sorted set, which carries no such order).
+        handle.write("# order: execution\n")
+        for name, line in order:
             handle.write("%s\t%d\n" % (os.path.abspath(name), line))
 
 

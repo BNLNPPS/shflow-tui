@@ -1,4 +1,5 @@
 tree-sitter>=0.24
 tree-sitter-bash>=0.23
 tree-sitter-zsh>=0.1
+tree-sitter-python>=0.23
 textual>=0.80

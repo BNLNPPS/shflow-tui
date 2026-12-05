@@ -1,7 +1,8 @@
-"""Interactive 3-tab terminal UI for shflow (requires the optional `textual`)."""
+"""Interactive 4-tab terminal UI for shflow (requires the optional `textual`)."""
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -16,6 +17,7 @@ from textual import events
 from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal
+from textual.coordinate import Coordinate
 from textual.screen import ModalScreen
 from textual.strip import Strip
 from textual.widgets import (
@@ -41,22 +43,33 @@ MAX_OUTPUT_LINES = 20000
 HELP = """\
 [b]shflow TUI[/b]
 
-[b]Tabs[/b]      1 workflow · 2 hotspots · 3 output · Tab / Shift+Tab · click a tab
+[b]Tabs[/b]      1 workflow · 2 hotspots · 3 output · 4 source · Tab / Shift+Tab · click a tab
 [b]Tree[/b]      click or Space/Enter toggle · ← collapse · → expand
            * expand subtree · z collapse all · x expand all
-[b]Search[/b]    / open · Enter run · n / N next / previous · Esc clear
-           plain text, or a regex with the prefix  r:
+[b]Search[/b]    / searches the active tab (workflow rows, hotspot rows,
+           output or source lines) · Enter run · n / N next / previous ·
+           Esc clear · plain text, or a regex with the prefix  r:
            (smart case: lowercase pattern ignores case)
-           f toggles filter mode (workflow tab): hide non-matching branches
+           f (workflow tab only) hides non-matching branches;
+           in the hotspots tab the pattern filters the rows
 [b]Hotspots[/b]  click a column header to sort · Enter jumps to the workflow node
+           o opens the cursor row's location
+[b]Source[/b]    o opens the highlighted row's file · right-click opens any row
+           without expanding/collapsing it · clicking a leaf row (or a def
+           row) opens it too · the header names the open file, the caret sits
+           at the start of the marked line, y copies it · read-only, line
+           numbers, syntax highlighting
 [b]Select[/b]    drag with the left button to select characters (all tabs; double-click a word in Output)
-           y or Ctrl+C copy the selection (cursor line/row if none) · Y copy subtree
+           y or Ctrl+C copy the selection (cursor line/row if none) · Y copy subtree (workflow)
            Esc clears the selection · Shift+drag uses the terminal's own selection
 [b]Other[/b]     ? this help · q quit
+The bottom line lists the keys that work in the focused tab.
 """
 
 
 SELECT_STYLE = Style(bgcolor="blue", color="white")
+# The background band marking the tracked line in the Source tab.
+SOURCE_LINE_STYLE = Style(bgcolor="grey37")
 
 
 class LineSelectMixin:
@@ -163,6 +176,11 @@ class LineSelectMixin:
 
 
 class SelectableTable(LineSelectMixin, DataTable):
+    BINDINGS = [Binding("o", "open_source", "Source: o or right-click")]
+
+    def action_open_source(self) -> None:
+        self.app.action_open_source()
+
     def line_count(self) -> int:
         return self.row_count + 1
 
@@ -176,6 +194,24 @@ class SelectableTable(LineSelectMixin, DataTable):
 
 
 class SelectableTree(LineSelectMixin, Tree):
+    # Keys that only make sense for the workflow tree; they show in the
+    # footer only while this tab is focused.
+    BINDINGS = [
+        Binding("o", "open_source", "Source: o or right-click"),
+        Binding("f", "toggle_filter", "Filter"),
+        Binding("Y,shift+y", "copy_subtree", "Copy subtree", show=False),
+    ]
+
+    # Widget bindings dispatch only on the widget itself; forward to the app.
+    def action_open_source(self) -> None:
+        self.app.action_open_source()
+
+    def action_toggle_filter(self) -> None:
+        self.app.action_toggle_filter()
+
+    def action_copy_subtree(self) -> None:
+        self.app.action_copy_subtree()
+
     def line_count(self) -> int:
         return len(self._tree_lines)
 
@@ -190,12 +226,49 @@ class SelectableTree(LineSelectMixin, Tree):
             parent = parent.parent
         return "    " * max(0, depth - 1) + text
 
+    def open_source_at(self, y: int) -> None:
+        """Open the source of the row at widget line `y` in the Source tab."""
+        app = self.app
+        if not hasattr(app, "open_node_source"):
+            return
+        index = self.line_key(y)
+        if 0 <= index < self.line_count():
+            entry = self._tree_lines[index].node.data
+            if isinstance(entry, Entry):
+                app.open_node_source(entry, switch=True)
+
     async def _on_click(self, event: events.Click) -> None:
         # Textual runs every class's handler in the MRO; skip Tree's own
         # toggle when the click was the end of a drag selection.
         if self.sel_moved:
             event.prevent_default()
             event.stop()
+            return
+        if event.button == 3:
+            # Right click opens the row's source and never expands/collapses.
+            event.prevent_default()
+            event.stop()
+            self.open_source_at(event.y)
+
+
+class SourceArea(TextArea):
+    """Read-only source view that keeps a band on the tracked line.
+
+    The caret sits at the *start* of the tracked line (TextArea ties the
+    caret to the selection end, so a native whole-line selection would put
+    it at the line's end); the band is painted in `render_line` instead,
+    leaving the user's own cursor movement and selection free.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.tracked_line = -1
+
+    def render_line(self, y: int) -> Strip:  # type: ignore[override]
+        strip = super().render_line(y)
+        if int(self.scroll_offset.y) + y == self.tracked_line:
+            strip = Strip(Segment.apply_style(strip, post_style=SOURCE_LINE_STYLE))
+        return strip
 
 
 def copy_text(app: App, text: str) -> None:
@@ -214,6 +287,7 @@ def copy_text(app: App, text: str) -> None:
 class Entry:
     node: Node
     text: Text
+    is_def: bool = False
 
 
 def compile_pattern(pattern: str) -> "re.Pattern[str]":
@@ -245,20 +319,28 @@ class ShflowApp(App):
     #help { width: 100; max-width: 95%; padding: 1 2; margin: 2 4; background: $panel; border: round $accent; }
     HelpScreen { align: center middle; }
     DataTable { height: 1fr; }
+    #source-title {
+        height: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 0 1;
+        background: $panel;
+        text-style: bold;
+    }
+    #source { height: 1fr; }
     """
     BINDINGS = [
         Binding("1", "tab('flow')", "Workflow"),
         Binding("2", "tab('hot')", "Hotspots"),
         Binding("3", "tab('out')", "Output"),
+        Binding("4", "tab('src')", "Source"),
         Binding("slash", "open_search", "Search"),
         Binding("n", "next_match(1)", "Next", show=False),
         Binding("N,shift+n", "next_match(-1)", "Prev", show=False),
-        Binding("f", "toggle_filter", "Filter"),
         Binding("escape", "clear_search", "Clear", show=False),
         Binding("question_mark", "help", "Help"),
         Binding("q", "quit", "Quit"),
         Binding("y,ctrl+c", "copy", "Copy", show=True),
-        Binding("Y,shift+y", "copy_subtree", "Copy subtree", show=False),
     ]
 
     def __init__(
@@ -288,6 +370,8 @@ class ShflowApp(App):
         self.match_index = -1
         self.output_lines: list[str] = []
         self.hot_sort: tuple[str, bool] = ("time", True)
+        self.source_file: Optional[str] = None
+        self.source_line: int = 0
 
     # ---- layout -------------------------------------------------------
 
@@ -302,6 +386,11 @@ class ShflowApp(App):
                 yield TextArea(
                     "", id="log", read_only=True, show_line_numbers=False, soft_wrap=False
                 )
+            with TabPane("Source", id="src"):
+                yield Static("", id="source-title")
+                yield SourceArea(
+                    "", id="source", read_only=True, show_line_numbers=True, soft_wrap=False
+                )
         yield Static("", id="status")
         with Horizontal(id="searchbar"):
             yield Input(placeholder="search  (plain text, or r:regex)", id="search")
@@ -314,19 +403,30 @@ class ShflowApp(App):
         self.build_tree()
         self.build_table()
         self.build_output()
-        self.set_status("")
+        # The contracted path prefixes, as the CLI prints them above the tree.
+        parts = []
+        if self.renderer.common_prefix:
+            parts.append(f"… = {self.renderer.common_prefix}")
+        parts += [f"…{i} = {p}" for i, p in enumerate(self.renderer.extra_prefixes, start=2)]
+        self.set_status("  ·  ".join(parts))
+        # Preload the first row's source so the tab is not empty.
+        tree = self.query_one("#tree", Tree)
+        if tree.root.children:
+            entry = tree.root.children[0].data
+            if isinstance(entry, Entry):
+                self.open_node_source(entry, switch=False)
 
     # ---- workflow tab -------------------------------------------------
 
     def node_text(self, node: Node) -> Text:
         r = self.renderer
         label = r.label(node) + r.time_suffix(node)
-        text = Text.from_ansi(label)
-        definition = r.def_line(node)
-        if definition:
-            text.append("  ")
-            text.append_text(Text.from_ansi(definition))
-        return text
+        return Text.from_ansi(label)
+
+    def def_text(self, node: Node) -> Optional[Text]:
+        """The `def file:line` of a resolved function call, as its own row."""
+        text = Text.from_ansi(self.renderer.def_line(node))
+        return text if text.plain else None
 
     def keep(self, node: Node) -> bool:
         """With filtering, keep nodes that match or have a matching descendant."""
@@ -353,11 +453,18 @@ class ShflowApp(App):
             text = self.node_text(child)
             entry = Entry(child, text)
             sub = [e for e in child.children if not e.target.hidden and self.keep(e.target)]
+            definition = self.def_text(child)
             if sub and not child.truncated:
                 tn = parent.add(text, data=entry, expand=depth < self.expand_depth)
+                # Like the CLI, the definition of a resolved call is its own
+                # dim line right under the call, before the body.
+                if definition is not None:
+                    tn.add_leaf(definition, data=Entry(child, definition, is_def=True))
                 self.add_children(tn, child, depth + 1)
             else:
                 parent.add_leaf(text, data=entry)
+                if definition is not None:
+                    parent.add_leaf(definition, data=Entry(child, definition, is_def=True))
 
     def tree_nodes(self) -> list[TreeNode]:
         tree = self.query_one("#tree", Tree)
@@ -393,7 +500,22 @@ class ShflowApp(App):
         if isinstance(entry, Entry):
             n = entry.node
             where = f"{n.file}:{n.line}" if n.file and n.line else ""
-            self.set_status(f"{n.kind}  {where}  {n.args}".strip())
+            if entry.is_def:
+                self.set_status(f"definition  {where}".strip())
+            else:
+                self.set_status(f"{n.kind}  {where}  {n.args}".strip())
+            # Keep the Source tab in sync in the background.
+            self.open_node_source(entry, switch=False)
+
+    def on_tree_node_selected(self, event: Tree.NodeSelected) -> None:
+        entry = event.node.data
+        if not isinstance(entry, Entry):
+            return
+        # Clicking (or pressing Enter on) a leaf row -- an external command, a
+        # script, a `def` row -- opens its source; branch rows keep their
+        # expand/collapse meaning, and `o` opens them explicitly.
+        if entry.is_def or not event.node.children:
+            self.open_node_source(entry, switch=True)
 
     # ---- hotspots tab -------------------------------------------------
 
@@ -448,7 +570,7 @@ class ShflowApp(App):
         target = None
         for tn in self.tree_nodes():
             entry = tn.data
-            if not isinstance(entry, Entry):
+            if not isinstance(entry, Entry) or entry.is_def:
                 continue
             n = entry.node
             if n.file == file and str(n.line) == line and (not word or word in n.name or word in n.args):
@@ -495,10 +617,136 @@ class ShflowApp(App):
 
     def action_tab(self, name: str) -> None:
         self.query_one("#tabs", TabbedContent).active = name
-        focus = {"flow": "#tree", "hot": "#table", "out": "#log"}[name]
+        focus = {"flow": "#tree", "hot": "#table", "out": "#log", "src": "#source"}[name]
         self.query_one(focus).focus()
 
+    # ---- source tab ---------------------------------------------------
+
+    # Syntax highlighting needs the matching tree-sitter grammar
+    # (bash/zsh ship with shflow; python via requirements.txt).
+    SOURCE_LANGUAGES = {".py": "python", ".sh": "bash", ".bash": "bash", ".zsh": "zsh"}
+
+    def source_language(self, path: str) -> Optional[str]:
+        language = self.SOURCE_LANGUAGES.get(os.path.splitext(path)[1])
+        if language:
+            return language
+        try:
+            with open(path, "r", encoding="utf-8", errors="replace") as handle:
+                first = handle.readline()
+        except OSError:
+            return None
+        for name in ("zsh", "bash", "python"):
+            if name in first:
+                return name
+        return None
+
+    def source_location(self, entry: Entry) -> Optional[tuple[str, int]]:
+        """The (file, line) a tree row names, mirroring what its label shows.
+
+        A function row points at its call site, a `def` row at the
+        definition; every other row at its own location.
+        """
+        n = entry.node
+        if entry.is_def or not getattr(n, "call_file", None):
+            return (n.file, n.line) if n.file and n.line else None
+        if n.call_line:
+            return (n.call_file, n.call_line)
+        return (n.file, n.line) if n.file and n.line else None
+
+    def open_source(self, file: str, line: int, switch: bool = True) -> None:
+        """Show `file` in the Source tab with `line` marked."""
+        src = self.query_one("#source", TextArea)
+        if file != self.source_file:
+            try:
+                with open(file, "r", encoding="utf-8", errors="replace") as handle:
+                    text = handle.read(2_000_000)
+            except OSError:
+                if switch:
+                    self.set_status(f"cannot read {file}")
+                return
+            src.load_text(text)
+            try:
+                src.language = self.source_language(file)
+            except Exception:
+                src.language = None
+            self.source_file = file
+        self.source_line = line or 1
+        self.query_one("#source-title", Static).update(self.source_title())
+        # Positioning scrolls the view; only do it while the tab is (or
+        # becomes) visible, not on every background sync.
+        if switch or self.active_tab() == "src":
+            self.position_source()
+        if switch:
+            self.action_tab("src")
+            self.set_status(f"{file}:{self.source_line}")
+
+    def source_title(self, width: int = 0) -> str:
+        """The Source header: contracted like the tree, file name kept.
+
+        The `…`/`…2` prefixes mean the same as everywhere else; if the short
+        form still does not fit the header, keep only the last path
+        components so the file name stays visible (the full path is shown
+        in the status line when the tab opens).
+        """
+        shown = self.renderer._short_path(self.source_file)
+        text = f"{shown}:{self.source_line}"
+        if width <= 0:
+            try:
+                width = self.query_one("#source-title").container_size.width - 2
+            except Exception:
+                width = 0
+        if width > 0 and len(text) > width:
+            parts = shown.split("/")
+            for keep in (2, 1):
+                if len(parts) > keep:
+                    candidate = "…/" + "/".join(parts[-keep:]) + f":{self.source_line}"
+                    if len(candidate) <= width:
+                        return candidate
+            return "…" + text[-(width - 1):]
+        return text
+
+    def position_source(self) -> None:
+        """Caret at the start of the tracked line, and the line banded."""
+        if not self.source_file:
+            return
+        src = self.query_one("#source", SourceArea)
+        row = max(0, self.source_line - 1)
+        src.tracked_line = row
+        src.move_cursor((row, 0), select=False, center=True)
+        src.refresh()
+        # The header was sized while the tab may have been hidden; refresh it
+        # now that its real width is known.
+        self.query_one("#source-title", Static).update(self.source_title())
+
+    def open_node_source(self, entry: Entry, switch: bool) -> None:
+        where = self.source_location(entry)
+        if where is None:
+            if switch:
+                self.set_status("no source location for this row")
+            return
+        self.open_source(where[0], where[1], switch=switch)
+
+    def action_open_source(self) -> None:
+        """`o`: open the highlighted workflow row, or the cursor hotspot row."""
+        tab = self.active_tab()
+        if tab == "flow":
+            tree = self.query_one("#tree", SelectableTree)
+            entry = tree.cursor_node.data if tree.cursor_node is not None else None
+            if isinstance(entry, Entry):
+                self.open_node_source(entry, switch=True)
+        elif tab == "hot":
+            table = self.query_one("#table", SelectableTable)
+            if table.cursor_row >= 0 and table.row_count:
+                key = str(table.coordinate_to_cell_key(
+                    Coordinate(table.cursor_row, 0)).row_key.value)
+                if "\0" in key:
+                    file, line, _cmd = key.split("\0", 2)
+                    if file:
+                        self.open_source(file, int(line) if line.isdigit() else 1)
+
     def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
+        if getattr(event.pane, "id", None) == "src":
+            self.position_source()
         if self.pattern is not None:
             self.run_search(keep_position=True)
 
@@ -553,6 +801,16 @@ class ShflowApp(App):
                 text = tree.line_text(tree.cursor_line).strip()
         elif tab == "out":
             text = self.query_one("#log", TextArea).selected_text
+        elif tab == "src":
+            src = self.query_one("#source", TextArea)
+            text = src.selected_text
+            if not text:
+                # No selection: copy the line the caret is on.
+                row, _column = src.cursor_location
+                try:
+                    text = str(src.document[row])
+                except IndexError:
+                    text = ""
         elif tab == "hot":
             table = self.query_one("#table", SelectableTable)
             text = table.selected_text()
@@ -631,6 +889,12 @@ class ShflowApp(App):
             self.build_table()
             table = self.query_one("#table", DataTable)
             self.matches = list(range(table.row_count))
+        elif tab == "src":
+            src = self.query_one("#source", TextArea)
+            self.matches = [
+                index for index, line in enumerate(src.text.splitlines())
+                if self.pattern.search(line)
+            ]
         else:
             self.matches = [i for i, line in enumerate(self.output_lines) if self.pattern.search(line)]
         self.match_index = -1
@@ -649,6 +913,10 @@ class ShflowApp(App):
             self.goto(target)
         elif tab == "hot":
             self.query_one("#table", DataTable).move_cursor(row=target)
+        elif tab == "src":
+            self.query_one("#source", TextArea).move_cursor(
+                (target, 0), select=False, center=True
+            )
         else:
             self.render_output(current=target)
         self.set_status("")

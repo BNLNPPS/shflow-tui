@@ -1,6 +1,4 @@
-# shflow-tui
-
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+# shflow
 
 A runtime workflow chart for shell commands: a text tree, or an interactive
 [Textual](https://textual.textualize.io/) TUI with timing hotspots and the
@@ -12,7 +10,7 @@ session**, and shows how it really runs:
 - **See** which functions, scripts, aliases, builtins and external programs it calls, and in what order
 - **Follow** only the path that actually ran (`--trace`), with variable values at the line where they were assigned
 - **Time** every step, and list the slowest commands (hotspots)
-- **Explore** the result in a 3-tab TUI (`--tui`): workflow tree with mouse and search, hotspots, command output
+- **Explore** the result in a 4-tab TUI (`--tui`): workflow tree with mouse and search, hotspots, command output, source code
 
 ```text
 $ source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh -q
@@ -42,11 +40,13 @@ showVersions asetup  ⏱ 132ms 100%
 | Reached path | With `--trace`, unexecuted branches are pruned; `--all` shows them too |
 | Timing | Per-node wall-clock time and share, and a hotspots list ranked by exclusive time (Bash and Zsh) |
 | Arguments and locals | Function arguments are grouped under `arguments`; local assignments appear in place, at the line they ran |
-| Compact lines | `call` and `def` locations are on separate lines; a file name is dropped when it equals the previous one |
+| Compact lines | `call` and `def` locations are on separate lines (CLI and TUI); a file name is dropped when it equals the previous one |
 | Self-explanatory tags | `[function]`, `[script]`, `[external]`, `[builtin]`, `[value]`, `[substitution]`, … with a legend at the end |
 | Python aware | Follows `python script.py`, `-m`, `-c` and Python shebangs with `ast`; with `--trace` unexecuted Python branches are pruned |
 | Polyglot scripts | Shell/Python scripts such as `athena.py` and `rucio-tui`: the shell header is shown, then the Python body it re-executes |
-| TUI | `--tui`: tabs for Workflow, Hotspots and Output; mouse click/scroll, selection by character, copy and search |
+| Dynamic targets | With `--trace`, `runpy.run_path`/`runpy.run_module` calls (e.g. `athena.py` running the job options) are followed to the script the line trace saw starting at the call site |
+| Traced sources | `source \`which x\`` / `source $(cmd)` / `source $var` are resolved to the file the trace saw sourced (bash records commands expanded) |
+| TUI | `--tui`: tabs for Workflow, Hotspots, Output and Source; mouse click/scroll, selection by character, copy and search |
 | Other formats | ASCII tree (default), Mermaid and JSON |
 | LSP and AST | `bash-language-server` (Bash) or Shuck (Zsh) plus Tree-sitter; falls back to AST-only |
 
@@ -78,6 +78,7 @@ This creates:
 - `.lsp/` — `bash-language-server`; if npm is not found, Node.js is downloaded to `.node/`
 
 `SHFLOW_PYTHON` selects the Python used for the venv, and `NODE_VERSION` the local Node.js version.
+`./setup.sh` is an older, simpler installer.
 
 ---
 
@@ -112,7 +113,7 @@ tags that appeared:
 |---|---|
 | `[function]` | function call (`call` location, then the `def` location on the next line) |
 | `[script]` | script that was sourced or executed |
-| `[external]` / `[builtin]` / `[alias]` | external program / shell builtin / alias (body expanded and traced) |
+| `[external]` / `[builtin]` / `[alias]` | external program / shell builtin / alias |
 | `[value]` | variable assignment (`name = value`) at the line it ran |
 | `[substitution]` | command substitution `$( … )` |
 | `[block]` | other grouped commands |
@@ -130,8 +131,12 @@ arguments (`$1`, `$@`, …).
 
 A header line `…  =  <directory>` names the directory that is shortened to `…`
 in the rest of the output. It is the shared directory that saves the most
-characters, so a few files outside it keep their full path. Paths under
-`ATLAS_LOCAL_ROOT_BASE` are shown relative to it.
+characters across the workflow tree **and** the hotspot locations, so a few
+files outside it keep their full path. Up to two further header lines
+(`…2`, `…3`) name directories for the remaining long paths — for example the
+LCG release directory next to an Athena install area — so no location is
+repeated at full length. Paths under `ATLAS_LOCAL_ROOT_BASE` are shown
+relative to it.
 
 ### Timing
 
@@ -149,18 +154,15 @@ and `--hotspots N` to tune it.
 
 ## The TUI (`--tui`)
 
-`--tui` switches the output from text to an interactive screen with three tabs
+`--tui` switches the output from text to an interactive screen with four tabs
 (it implies `--trace`; it needs a terminal and falls back to text otherwise).
-
-![shflow --tui tracing python3 -m AthExHelloWorld.HelloWorldConfig](Screenshot-shflow_tui.png)
-
-*The Workflow tab tracing `python3 -m AthExHelloWorld.HelloWorldConfig` in zsh.*
 
 | Tab | Content |
 |---|---|
 | **1 Workflow** | the runtime tree |
 | **2 Hotspots** | sortable table of the slowest commands |
 | **3 Output** | the command's stdout and stderr |
+| **4 Source** | the source file of the highlighted row, at its line |
 
 **Workflow tab:** click a node (or press Space/Enter) to open or close it;
 scroll with the mouse wheel. Drag to select characters (also in Hotspots); `y` or
@@ -170,16 +172,31 @@ selection.
 
 | Key | Action |
 |---|---|
-| `/` | search: plain text, or a regex with the prefix `r:` (lowercase pattern = ignore case) |
+| `/` | search the **active tab**: workflow rows, hotspot rows (the pattern also filters them), output lines or source lines |
 | `n` / `N` | next / previous match |
-| `f` | filter: hide branches without a match |
+| `f` | filter: hide branches without a match (Workflow tab only) |
+| `o` | open the highlighted row's source (Workflow and Hotspots tabs; right-click works everywhere in Workflow) |
 | `Esc` | clear the search |
 | `→` / `←` | expand / collapse (or go to the parent) |
 | `*` / `x` / `z` | expand the subtree / expand all / collapse all |
 
+The bottom line lists the keys that apply to the focused tab.
+
 **Hotspots tab:** click a column header to sort; `Enter` jumps to the node in
 the workflow. **Output tab:** scrollable, with the same `/` search.
-Global keys: `1` `2` `3` or click to switch tabs, `?` help, `q` quit. After
+**Source tab:** read-only, with line numbers and syntax highlighting
+(bash, zsh, python). A fixed header names the open file and line (it does not
+scroll with the text); long paths are contracted with the same `…`/`…2`
+prefixes as the tree, and if the short form still does not fit, the header
+keeps the last path components so the file name stays visible — the full
+path is shown in the status line when the tab opens. The tab follows the
+highlighted workflow row in the background; `o` opens the highlighted row —
+a function row at its call site, a `def` row at the definition — and
+**right-click opens any row without expanding/collapsing it**; clicking a
+leaf row (or a `def` row) opens it too. The opened line is marked with a
+background band, the caret sits at its *beginning*, and `y` copies it. From
+the Hotspots tab, `o` opens the cursor row's location.
+Global keys: `1` `2` `3` `4` or click to switch tabs, `?` help, `q` quit. After
 the UI closes, `--output FILE` still saves the command output, but `--output -`
 and `--show-output` do not print it again: the Output tab already showed it.
 
@@ -190,7 +207,7 @@ and `--show-output` do not print it again: the Output tab already showed it.
 | Option | Meaning |
 |---|---|
 | `--trace` | Run the command under shell tracing (opt-in; **executes the command**) |
-| `--tui` | Interactive 3-tab UI instead of text (implies `--trace`) |
+| `--tui` | Interactive 4-tab UI instead of text (implies `--trace`) |
 | `--executed-only` | Show only reached paths (default with `--trace`) |
 | `--all` | With `--trace`, also show unexecuted static branches |
 | `--main-flow` | Show only function calls, script sourcing and execution |
@@ -238,9 +255,6 @@ shflow --trace --main-flow showVersions Athena
 # Explore interactively
 shflow --tui --depth 15 lcgPkg -d Python 3.11.9,gcc14
 
-# Explore a Python configuration interactively
-shflow --tui --trace --output - --max-nodes 1000 --depth 20 python3 -m AthExHelloWorld.HelloWorldConfig
-
 # Save the output, print the chart
 shflow --trace --output /tmp/showVersions.out showVersions Athena
 
@@ -251,15 +265,11 @@ shflow --trace --format json showVersions asetup > flow.json
 If the traced command fails, `shflow` adds an `exit status N [failed]` node
 with the last output lines. Python commands are expanded too, with `--trace`
 via `shflow_pytrace.py`; without `--trace` the Python chart is static and shows
-every branch.
-
-Aliases work like functions. An entry command whose first word is an alias is
-re-parsed through `eval` before it runs (both shells expand aliases when a
-line is parsed, never when the word comes from `"$@"`), so
-`shflow --trace asetup --version` with `asetup='source $AtlasSetup/scripts/
-asetup.sh'` executes the alias instead of failing with status 127. The graph
-expands alias bodies the same way — body text plus the invocation arguments —
-so the sourced script and everything it calls appears under the `[alias]` node.
+every branch. A wrapper that runs the real script through
+`runpy.run_path(...)` (as `athena.py` does for the job options) is followed
+when `--trace` is on: the argument is usually a runtime value, so the target
+is the file the line trace saw starting right after the call site, shown as
+e.g. `HelloWorldConfig.py [script]  …  [python, runpy.run_path (trace)]`.
 
 ---
 
@@ -279,7 +289,7 @@ current shell
   │    ├─ Tree-sitter: tree-sitter-bash / tree-sitter-zsh
   │    └─ graph builder + timing → ASCII / Mermaid / JSON
   │
-  └─ shflow_tui.py (--tui): Textual app with the 3 tabs
+  └─ shflow_tui.py (--tui): Textual app with the 4 tabs
 ```
 
 The runtime snapshot is the source of truth for what exists in the shell, and
@@ -328,7 +338,8 @@ analysis and does not run anything.
 ```
 
 [`verify.sh`](verify.sh) runs `showVersions` and `lcgPkg -D ROOT 6.32.06,gcc14`;
-saved outputs are in [`verification/`](verification/).
+saved outputs are in [`verification/`](verification/). Release notes are in
+[`Changes-20261201.md`](Changes-20261201.md) and [`Changes-20261130.md`](Changes-20261130.md).
 
 ### Project layout
 
@@ -339,6 +350,10 @@ saved outputs are in [`verification/`](verification/).
 | `shflow_tui.py` | Textual TUI (`--tui`) |
 | `shflow_pytrace.py` | Records executed Python lines under `--trace` |
 | `Build-env.sh` | Builds `.venv` and `.lsp` (AlmaLinux 9) |
+| `setup.sh` | Older, simple dependency installer |
 | `requirements.txt` | Python dependencies |
 | `test_tui.py` | Headless TUI tests |
 | `verify.sh`, `verification/` | Verification script and captured output |
+| `TUI-design.md` | TUI research and design |
+| `Changes-20261201.md`, `Changes-20261130.md` | Change notes |
+| `shell-workflow-lsp-feasibility.md` | Feasibility study and design rationale |

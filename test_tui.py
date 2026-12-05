@@ -8,7 +8,7 @@ from textual import events
 from textual.widgets.text_area import Selection
 
 from shflow import Node, Renderer
-from shflow_tui import Entry, ShflowApp
+from shflow_tui import Entry, SelectableTable, ShflowApp
 
 
 def make_tree() -> Node:
@@ -202,10 +202,187 @@ async def run_markup() -> None:
     print("markup-safety test passed")
 
 
+async def run_def_lines() -> None:
+    """Function definitions are their own dim line, as in the CLI output."""
+    app = make_app()
+    app.renderer.common_prefix = "/tmp"
+    async with app.run_test(size=(120, 30)) as pilot:
+        from textual.widgets import Tree
+
+        tree = app.query_one("#tree", Tree)
+        labels = [str(tn.label) for tn in app.tree_nodes()]
+        defs = [l for l in labels if l.startswith("def ")]
+        assert defs and all("a.sh:" in l for l in defs), defs[:3]
+        funcs = [l for l in labels if "[function]" in l]
+        assert funcs and not any(" def " in l for l in funcs), funcs[0]
+        # the def row sits directly under its call row
+        index = next(i for i, l in enumerate(labels) if "[function]" in l)
+        assert labels[index + 1].startswith("def "), labels[index:index + 2]
+        # the status bar explains the contracted prefixes until first used
+        assert "… = /tmp" in str(app.query_one("#status").content)
+        # hovering a def row reports the definition location
+        main_tn = tree.root.children[0]
+        main_tn.expand()
+        await pilot.pause()
+        tree.move_cursor(main_tn.children[0])
+        await pilot.pause()
+        assert "definition" in str(app.query_one("#status").content)
+
+
+async def run_source_tab() -> None:
+    """The SourceCode tab opens a row's file at the line the row names."""
+    path = "/tmp/shflow_tui_source_demo.sh"
+    with open(path, "w") as handle:
+        handle.write("#!/usr/bin/env bash\necho two\necho three\necho four\n"
+                     "myfunc() {\n  echo six\n}\n")
+    root = Node(kind="command", name="demo")
+    func = Node(kind="function", name="myfunc", file=path, line=5, call_file=path, call_line=3)
+    func.add(Node(kind="external", name="grep", args="x", file=path, line=4))
+    root.add(func)
+    renderer = Renderer(color=True, root="/tmp")
+    app = ShflowApp(root=root, renderer=renderer, hotspots=[], total_time=None, output=None)
+    async with app.run_test(size=(120, 30)) as pilot:
+        from textual.widgets import TextArea, Tree
+
+        tree = app.query_one("#tree", Tree)
+        # on_mount preloads the first row's source in the background
+        src = app.query_one("#source", TextArea)
+        assert "echo three" in src.text, "call site file preloaded"
+        assert src.show_line_numbers is True
+        assert app.active_tab() == "flow", "preload must not switch tabs"
+        # 'o' opens the highlighted function row at its call site
+        tree.move_cursor(tree.root.children[0])
+        await pilot.pause()
+        await pilot.press("o")
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        assert src.cursor_location == (2, 0), f"caret at line start: {src.cursor_location}"
+        assert src.tracked_line == 2, "marked line is the call site"
+        assert "echo three" in src.text.splitlines()[2]
+        title = str(app.query_one("#source-title").content)
+        assert title.endswith(":3"), f"header names file and line: {title}"
+        assert "shflow_tui_source_demo.sh" in title, title
+        # the full path is only a glance away, in the status line
+        assert "/tmp/shflow_tui_source_demo.sh:3" in str(app.query_one("#status").content)
+        # the header stays fixed while the text scrolls
+        assert app.query_one("#source-title").region.height == 1
+        # y copies the marked line when nothing is selected
+        copied = []
+        app.copy_to_clipboard = lambda text: copied.append(text)
+        app.action_copy()
+        assert copied and "echo three" in copied[0], copied
+        # Enter on the def row opens the definition line
+        app.action_tab("flow")
+        func_tn = tree.root.children[0]
+        func_tn.expand()
+        await pilot.pause()
+        tree.move_cursor(func_tn.children[0])
+        await pilot.pause()
+        assert func_tn.children[0].data.is_def
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        assert src.cursor_location == (4, 0), f"definition line 5: {src.cursor_location}"
+        assert src.tracked_line == 4
+        # key 4 switches to the source tab directly
+        app.action_tab("flow")
+        await pilot.press("4")
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        # right-click on a branch row opens its source WITHOUT toggling it
+        app.action_tab("flow")
+        await pilot.pause()
+        before = func_tn.is_expanded
+        await pilot.click(Tree, offset=(6, 1), button=3)
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        assert src.cursor_location == (2, 0), f"call site line 3: {src.cursor_location}"
+        assert func_tn.is_expanded == before, "right-click must not toggle the node"
+        # while a plain left click on the branch still toggles
+        app.action_tab("flow")
+        await pilot.pause()
+        await pilot.click(Tree, offset=(6, 1))
+        await pilot.pause()
+        assert func_tn.is_expanded != before, "left-click should toggle the node"
+        assert app.active_tab() == "flow", "left-click on a branch must not switch tabs"
+        # hotspots rows open their location with 'o'
+        app.hotspots = [(0.4, 1, "grep x", path, 4)]
+        app.action_tab("hot")
+        app.build_table()
+        await pilot.pause()
+        table = app.query_one("#table", SelectableTable)
+        table.move_cursor(row=0)
+        await pilot.pause()
+        await pilot.press("o")
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        assert src.cursor_location == (3, 0), f"hotspot line 4: {src.cursor_location}"
+        assert src.tracked_line == 3
+
+        # ---- '/' searches the source lines; n/N walks the matches ----
+        await pilot.press("slash")
+        for ch in "echo":
+            await pilot.press(ch)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.active_tab() == "src", "search stays in the source tab"
+        assert app.matches == [1, 2, 3, 5], app.matches
+        assert src.cursor_location == (1, 0), src.cursor_location
+        await pilot.press("n")
+        await pilot.pause()
+        assert src.cursor_location == (2, 0), src.cursor_location
+        await pilot.press("escape")
+        await pilot.pause()
+        assert app.pattern is None
+
+        # ---- per-tab footer: o/f live on the tabs where they apply ----
+        app.action_tab("flow")
+        await pilot.pause()
+        keys = set(app.screen.active_bindings)
+        assert {"o", "f", "y", "slash"} <= keys, sorted(keys)
+        app.action_tab("hot")
+        await pilot.pause()
+        keys = set(app.screen.active_bindings)
+        assert "o" in keys and "f" not in keys, sorted(keys)
+        app.action_tab("src")
+        await pilot.pause()
+        keys = set(app.screen.active_bindings)
+        assert "o" not in keys and "f" not in keys, sorted(keys)
+        assert {"1", "2", "3", "4", "slash", "y"} <= keys, sorted(keys)
+        # and the keys really are inert outside their tabs
+        assert app.filter_mode is False
+        await pilot.press("f")
+        await pilot.pause()
+        assert app.filter_mode is False, "f must not filter in the source tab"
+        await pilot.press("o")
+        await pilot.pause()
+        assert app.active_tab() == "src", "o must not switch tabs from the source tab"
+
+        # ---- the header contracts long paths, keeping the file name ----
+        app.renderer.root = "/nonexistent"   # display absolute paths
+        app.renderer.common_prefix = "/tmp"
+        app.action_tab("flow")
+        await pilot.pause()
+        await pilot.press("o")
+        await pilot.pause()
+        title = str(app.query_one("#source-title").content)
+        assert title.startswith("…/"), title
+        assert title.endswith("shflow_tui_source_demo.sh:3"), title
+        # and when even the short form is too wide, the tail survives
+        app.source_file = "/very/" + "long/" * 20 + "demo.sh"
+        app.source_line = 7
+        assert app.source_title(width=40) == "…/long/demo.sh:7", app.source_title(width=40)
+        assert app.source_title(width=14) == "…/demo.sh:7", app.source_title(width=14)
+
+
 if __name__ == "__main__":
     try:
         asyncio.run(run())
         asyncio.run(run_markup())
+        asyncio.run(run_def_lines())
+        print("def-lines test passed")
+        asyncio.run(run_source_tab())
+        print("source-tab test passed")
     except AssertionError as exc:
         print("FAIL:", exc)
         sys.exit(1)

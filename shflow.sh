@@ -47,7 +47,7 @@
 # an alias entry command is re-parsed before execution (aliases expand at
 # parse time, never from "$@"), and the analysis expands alias bodies.
 
-SHFLOW_VERSION=20261204-r01
+SHFLOW_VERSION=20261204-r09
 
 if [ -n "${BASH_SOURCE:-}" ]; then
     SHFLOW_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -211,6 +211,9 @@ if [ -n "$SHFLOW_PYTRACE_FILE" ]; then
             case "$a" in
                 -c) ;;
                 -m) traced=1 ;;
+                # _shflow_pyrun already routes through shflow_pytrace.py;
+                # wrapping again would trace the tracer itself.
+                "$SHFLOW_HOME/shflow_pytrace.py") ;;
                 *) [ -f "$a" ] && traced=1 ;;
             esac
             break

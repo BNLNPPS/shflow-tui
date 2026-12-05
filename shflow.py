@@ -1220,6 +1220,30 @@ class TraceData:
         outer = min(records, key=lambda record: record.depth)
         return outer.cmd.strip() or None
 
+    def source_target_at(self, file: Optional[str], line: Optional[int], source_word: str) -> Optional[str]:
+        """The expanded `source <target>` argument at file:line, from the trace.
+
+        Bash's xtrace records commands after expansion, so a target the
+        static analysis cannot evaluate (`source `which x``, `source $(cmd)`,
+        `source $var`) can be recovered from the trace.  Zsh records the
+        command as typed, so nothing is returned there.
+        """
+        if not file or line is None:
+            return None
+        for record in self.by_file_line.get((os.path.abspath(file), line), []):
+            try:
+                words = shlex.split(record.cmd)
+            except ValueError:
+                words = record.cmd.split()
+            if (
+                len(words) >= 2
+                and words[0] == source_word
+                and "$" not in words[1]
+                and "`" not in words[1]
+            ):
+                return words[1]
+        return None
+
     def vars_at(self, file: Optional[str], line: Optional[int]) -> dict[str, str]:
         """Return non-empty captured variables at the first outer record for (file, line)."""
         if not file or not line:
@@ -2614,6 +2638,61 @@ class Analyzer:
             self._py_trace = data
         return self._py_trace
 
+    def _py_trace_sequence(self) -> Optional[list[tuple[str, int]]]:
+        """pytrace entries in first-execution order, or None for old logs.
+
+        shflow_pytrace.py used to dump a sorted set of (file, line) pairs,
+        which carries no execution order.  Newer logs start each dump with a
+        "# order: execution" marker; only those support order-based lookups.
+        """
+        if "_py_trace_seq" not in self.__dict__:
+            seq: Optional[list[tuple[str, int]]] = None
+            log = Path(self.snapshot.dir) / "pytrace.log" if self.trace else None
+            if log is not None and log.is_file():
+                ordered = False
+                seq = []
+                for row in read_text(log).splitlines():
+                    if row.strip() == "# order: execution":
+                        ordered = True
+                        continue
+                    name, _, line = row.rpartition("\t")
+                    if name and line.isdigit():
+                        seq.append((name, int(line)))
+                if not ordered:
+                    seq = None
+            self._py_trace_seq = seq
+        return self._py_trace_seq
+
+    def _py_trace_run_target(self, caller_file: str, caller_line: int) -> Optional[str]:
+        """The file a dynamic call at caller_file:caller_line executed.
+
+        The line trace records (file, line) pairs in first-execution order, so
+        the first entry after the call site in a different file is the file the
+        call started running (the standard-library frames in between, such as
+        runpy's own, are not traced).
+        """
+        seq = self._py_trace_sequence()
+        if not seq:
+            return None
+        caller = os.path.abspath(caller_file)
+        start = None
+        for index, (name, line) in enumerate(seq):
+            if os.path.abspath(name) == caller and line == caller_line:
+                start = index
+                break
+        if start is None:
+            return None
+        for name, _line in seq[start + 1:]:
+            path = os.path.abspath(name)
+            if path == caller:
+                continue
+            if os.path.basename(path) == "shflow_pytrace.py":
+                # shflow's own tracer (a double wrap would trace it); never
+                # attach it as a workflow target.
+                continue
+            return path if os.path.isfile(path) else None
+        return None
+
     def _py_executed(self, path: str, first: int, last: int) -> Optional[bool]:
         """Whether any line in [first, last] ran, per the Python line trace."""
         import bisect
@@ -3164,6 +3243,56 @@ class Analyzer:
         cache[key] = result
         return result
 
+    # Calls that execute a Python file (or module) as a program.  Their
+    # argument is usually a runtime value, so the target is resolved from the
+    # line trace when it is not a literal.
+    PY_RUN_CALLS = frozenset({"runpy.run_path", "runpy.run_module"})
+
+    def _py_run_target(
+        self, call, dotted: str, module: dict[str, Any], depth: int,
+        stack: list[tuple[str, str]], executed: Optional[bool]
+    ) -> Optional[Node]:
+        """Follow runpy.run_path / runpy.run_module to the script it runs.
+
+        Wrappers such as athena.py run the real script through
+        `runpy.run_path(opts.scripts[0], run_name='__main__')`: the target is
+        a runtime value (argparse result, often re-resolved against a search
+        path), so no static analysis can name it.  Resolve a literal argument
+        directly; otherwise take the file the line trace saw starting right
+        after the call site.
+        """
+        import ast
+
+        base = os.path.dirname(module["path"])
+        first = call.args[0] if call.args else None
+        arg_text = self._py_unparse(first, 60) if first is not None else ""
+        target: Optional[str] = None
+        literal = isinstance(first, ast.Constant) and isinstance(first.value, str)
+        if literal:
+            text = first.value
+            if dotted == "runpy.run_module":
+                target = self._py_find_module(text, base)
+            else:
+                for start in (base, self.snapshot.cwd):
+                    candidate = text if os.path.isabs(text) else os.path.join(start, text)
+                    if os.path.isfile(candidate):
+                        target = os.path.abspath(candidate)
+                        break
+                if target is None:
+                    target = self._py_find_module(text, base)
+        if target is None and self.trace is not None and executed is not False:
+            target = self._py_trace_run_target(module["path"], call.lineno)
+        if target is None or not target.endswith(".py"):
+            return None
+        node = self.resolve_python_file(
+            target, arg_text, depth, stack, module["path"], call.lineno, executed
+        )
+        if node is not None:
+            node.call_file, node.call_line = module["path"], call.lineno
+            if node.detail == "python":
+                node.detail = f"python, {dotted}" + ("" if literal else " (trace)")
+        return node
+
     def _py_resolve_call(self, call, module, cls, depth, stack, executed=None) -> Optional[Node]:
         import ast
 
@@ -3173,6 +3302,10 @@ class Analyzer:
             return self._py_process(call, dotted, module, depth, stack)
         if not dotted:
             return None
+        if dotted in self.PY_RUN_CALLS:
+            node = self._py_run_target(call, dotted, module, depth, stack, executed)
+            if node is not None:
+                return node
         hit = self._py_lookup(dotted, module, cls)
         if hit is not None:
             other, func, owner = hit
@@ -3340,7 +3473,16 @@ class Analyzer:
         origin_file: Optional[str] = None,
         origin_line: Optional[int] = None,
     ) -> Optional[Node]:
-        if not target or "$" in target:
+        # A target the static analysis cannot evaluate -- `source `which x``,
+        # `source $(cmd)`, `source $var` -- was recorded expanded by the bash
+        # trace; resolve the file that was actually sourced from there.
+        if target and self.trace and ("$" in target or "`" in target):
+            traced = self.trace.source_target_at(origin_file, origin_line, source_word)
+            if traced and traced != target:
+                return self.resolve_source(
+                    traced, depth, stack, context, source_word, origin_file, origin_line
+                )
+        if not target or "$" in target or "`" in target:
             executed = self._executed_for("dynamic", f"{source_word} {target}", origin_file, origin_line)
             if executed is False:
                 return None
@@ -3862,6 +4004,7 @@ class Renderer:
         self.root = root
         self.emitted = 0
         self.common_prefix = ""
+        self.extra_prefixes: list[str] = []
         self.last_file = ""
         self.tags_seen: set[str] = set()
         self.total_time: Optional[float] = None
@@ -3899,26 +4042,11 @@ class Renderer:
                 return prefix + path.rsplit(marker, 1)[1]
         if path.startswith("/etc/"):
             return path
-        shown = display_path(path, self.root)
-        if self.common_prefix and shown.startswith(self.common_prefix + "/"):
-            return "…" + shown[len(self.common_prefix):]
-        return shown
+        return self._short_path_of(display_path(path, self.root))
 
-    def set_common_prefix(self, root_node: Node) -> None:
-        """Contract the directory shared by all absolute file paths in the tree."""
-        counts: dict[str, int] = {}
-        for node in iter_nodes(root_node):
-            for path in (node.file, node.call_file):
-                if path:
-                    shown = display_path(path, self.root)
-                    if shown.startswith("/") and not shown.startswith("/etc/"):
-                        directory = os.path.dirname(shown)
-                        counts[directory] = counts.get(directory, 0) + 1
-        self.common_prefix = ""
-        if len(counts) < 2:
-            return
-        # Pick the shared directory that saves the most characters; paths
-        # outside it (for example a few library files) keep their full form.
+    @staticmethod
+    def _pick_prefix(counts: dict[str, int], min_covered: int, min_len: int) -> str:
+        """The directory prefix that saves the most characters overall."""
         candidates: dict[str, int] = {}
         for directory, count in counts.items():
             parts = directory.split("/")
@@ -3929,9 +4057,58 @@ class Renderer:
         for prefix, count in candidates.items():
             covered = sum(1 for d in counts if d == prefix or d.startswith(prefix + "/"))
             score = count * len(prefix)
-            if covered >= 2 and score > best_score:
+            if covered >= min_covered and len(prefix) >= min_len and score > best_score:
                 best, best_score = prefix, score
-        self.common_prefix = best
+        return best
+
+    def set_common_prefix(self, root_node: Node, extra_paths: Iterable[str] = ()) -> None:
+        """Contract the directories shared by the file paths shown.
+
+        The primary prefix `…` is the shared directory that saves the most
+        characters across the workflow tree (and the hotspot locations, given
+        as `extra_paths`).  Paths that would still be shown in full -- for
+        example an LCG release directory next to the Athena install area --
+        get secondary prefixes `…2`, `…3` in the header.
+        """
+        paths: list[str] = []
+        for node in iter_nodes(root_node):
+            for path in (node.file, node.call_file):
+                if path:
+                    paths.append(path)
+        paths.extend(p for p in extra_paths if p)
+
+        def dir_counts(shown_paths: list[str]) -> dict[str, int]:
+            counts: dict[str, int] = {}
+            for shown in shown_paths:
+                if shown.startswith("/") and not shown.startswith("/etc/"):
+                    directory = os.path.dirname(shown)
+                    counts[directory] = counts.get(directory, 0) + 1
+            return counts
+
+        shown_all = [display_path(p, self.root) for p in paths]
+        counts = dir_counts(shown_all)
+        self.common_prefix = self._pick_prefix(counts, 2, 0) if len(counts) >= 2 else ""
+        self.extra_prefixes = []
+        # Give the paths the primary prefix does not cover a prefix of their
+        # own, so no location is repeated at full length.
+        for _ in range(2):
+            rest = [
+                shown for raw, shown in zip(paths, shown_all)
+                if shown.startswith("/") and shown == self._short_path(raw)
+            ]
+            prefix = self._pick_prefix(dir_counts(rest), 1, 30)
+            if not prefix or prefix == self.common_prefix or prefix in self.extra_prefixes:
+                break
+            self.extra_prefixes.append(prefix)
+
+    def _short_path_of(self, shown: str) -> str:
+        """_short_path for an already display_path'd string."""
+        if self.common_prefix and shown.startswith(self.common_prefix + "/"):
+            return "…" + shown[len(self.common_prefix):]
+        for index, prefix in enumerate(self.extra_prefixes, start=2):
+            if shown.startswith(prefix + "/"):
+                return f"…{index}" + shown[len(prefix):]
+        return shown
 
     def _loc(self, path: str, line: Optional[int]) -> str:
         """path:line, dropping the path when it equals the previous printed one."""
@@ -4176,7 +4353,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--hotspots", type=int, default=8, metavar="N", help="list the N slowest commands by exclusive time (0 disables)")
     analyze.add_argument("--output", metavar="FILE", help="save command stdout+stderr to FILE (requires --trace)")
     analyze.add_argument("--show-output", type=int, default=0, metavar="N", help="show the last N lines of command output")
-    analyze.add_argument("--tui", action="store_true", help="show the result in an interactive 3-tab terminal UI instead of text")
+    analyze.add_argument("--tui", action="store_true", help="show the result in an interactive 4-tab terminal UI instead of text")
     analyze.add_argument("--no-lsp", action="store_true")
     analyze.add_argument("--lsp-server")
     analyze.add_argument("--lsp-calls", dest="lsp_calls", action="store_true", default=None)
@@ -4335,8 +4512,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         renderer.total_time = total_time
         renderer.min_time = args.min_time
         renderer.elide_files = False
-        renderer.set_common_prefix(root)
         rows = trace.hotspots(500, 0.0) if trace is not None and total_time is not None else []
+        renderer.set_common_prefix(root, [row[3] for row in rows if row[3]])
         ShflowApp(
             root=root,
             renderer=renderer,
@@ -4376,9 +4553,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     )
     renderer.total_time = total_time
     renderer.min_time = args.min_time
-    renderer.set_common_prefix(root)
+    hotspot_files = (
+        [row[3] for row in trace.hotspots(args.hotspots, args.min_time) if row[3]]
+        if trace is not None and total_time is not None and args.hotspots > 0 else []
+    )
+    renderer.set_common_prefix(root, hotspot_files)
     if renderer.common_prefix:
         print(renderer._c(f"…  =  {renderer.common_prefix}", "dim"))
+    for index, prefix in enumerate(renderer.extra_prefixes, start=2):
+        print(renderer._c(f"…{index}  =  {prefix}", "dim"))
     renderer.render_ascii(root)
     print()
     print(
