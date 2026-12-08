@@ -255,12 +255,17 @@ shflow --trace --main-flow showVersions Athena
 # Explore interactively
 shflow --tui --depth 15 lcgPkg -d Python 3.11.9,gcc14
 
+# Trace an Athena Python configuration in the TUI
+shflow --trace --tui python -m AthExHelloWorld.HelloWorldConfig
+
 # Save the output, print the chart
 shflow --trace --output /tmp/showVersions.out showVersions Athena
 
 # Machine-readable graph
 shflow --trace --format json showVersions asetup > flow.json
 ```
+
+![shflow TUI showing the traced AthExHelloWorld configuration](Screenshot-shflow_tui.png)
 
 If the traced command fails, `shflow` adds an `exit status N [failed]` node
 with the last output lines. Python commands are expanded too, with `--trace`
