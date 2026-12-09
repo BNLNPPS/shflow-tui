@@ -16,7 +16,7 @@ from rich.text import Text
 from textual import events
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal
+from textual.containers import Horizontal, Vertical
 from textual.coordinate import Coordinate
 from textual.screen import ModalScreen
 from textual.strip import Strip
@@ -50,13 +50,18 @@ HELP = """\
            output or source lines) · Enter run · n / N next / previous ·
            Esc clear · plain text, or a regex with the prefix  r:
            (smart case: lowercase pattern ignores case)
+           each tab keeps its own search; the bar above the status line
+           shows the active tab's pattern and match count (plus the
+           filter state in the workflow tab, where f applies)
            f (workflow tab only) hides non-matching branches;
            in the hotspots tab the pattern filters the rows
 [b]Hotspots[/b]  click a column header to sort · Enter jumps to the workflow node
            o opens the cursor row's location
 [b]Source[/b]    o opens the highlighted row's file · right-click opens any row
-           without expanding/collapsing it · clicking a leaf row (or a def
-           row) opens it too · the header names the open file, the caret sits
+           without expanding/collapsing it · on a branch row, click the
+           file:line part to open the source, the rest to expand/collapse ·
+           clicking a leaf row (or a def row) opens it too ·
+           the header names the open file, the caret sits
            at the start of the marked line, y copies it · read-only, line
            numbers, syntax highlighting
 [b]Select[/b]    drag with the left button to select characters (all tabs; double-click a word in Output)
@@ -237,6 +242,34 @@ class SelectableTree(LineSelectMixin, Tree):
             if isinstance(entry, Entry):
                 app.open_node_source(entry, switch=True)
 
+    def source_col_at(self, y: int) -> Optional[int]:
+        """First column of the displayed `file:line` on row `y`, if any.
+
+        A tag's `]` is not a reliable boundary: control-flow rows have no tag
+        (`if ... ;  file:line`) and a name may contain its own brackets
+        (`if [ "1" = "1" ] || ...`). The location suffix is what distinguishes
+        "the node" from "where it came from" on every row that has one.
+        """
+        index = self.line_key(y)
+        if not 0 <= index < self.line_count():
+            return None
+        entry = self._tree_lines[index].node.data
+        if not isinstance(entry, Entry):
+            return None
+        where = self.app.source_location(entry)
+        if where is None or not where[0] or not where[1]:
+            return None
+        text = self.render_line(y).text
+        # The line number is printed last (before timing), so the last
+        # occurrence is the displayed location, not a number in the name.
+        pos = text.rfind(f":{where[1]}")
+        if pos < 0:
+            return None
+        start = pos
+        while start > 0 and text[start - 1] != " ":
+            start -= 1
+        return start
+
     async def _on_click(self, event: events.Click) -> None:
         # Textual runs every class's handler in the MRO; skip Tree's own
         # toggle when the click was the end of a drag selection.
@@ -249,6 +282,19 @@ class SelectableTree(LineSelectMixin, Tree):
             event.prevent_default()
             event.stop()
             self.open_source_at(event.y)
+            return
+        if event.button != 1:
+            return
+        start = self.source_col_at(event.y)
+        if start is None or event.x < start:
+            # Everything before the location is the node: keep Tree's
+            # expand/collapse for branches, and its source opening for leaves.
+            return
+        # On the location (`file:line`): open the source without auto_expand.
+        self.cursor_line = self.line_key(event.y)
+        self.open_source_at(event.y)
+        event.prevent_default()
+        event.stop()
 
 
 class SourceArea(TextArea):
@@ -312,10 +358,16 @@ class HelpScreen(ModalScreen):
 
 class ShflowApp(App):
     TITLE = "shflow"
+    TABS = ("flow", "hot", "out", "src")
     CSS = """
-    #searchbar { dock: bottom; height: 3; display: none; }
+    /* Textual docks every bottom-docked widget at the same edge rows, so the
+    bottom area must be ONE docked container that stacks its children. */
+    #bottom { dock: bottom; height: auto; }
+    #indicators { height: 1; padding: 0 1; background: $panel; }
+    #status { height: 1; padding: 0 1; color: $text-muted; }
+    #searchbar { height: 3; display: none; }
     #searchbar.open { display: block; }
-    #status { dock: bottom; height: 1; padding: 0 1; color: $text-muted; }
+    Footer { dock: none; }
     #help { width: 100; max-width: 95%; padding: 1 2; margin: 2 4; background: $panel; border: round $accent; }
     HelpScreen { align: center middle; }
     DataTable { height: 1fr; }
@@ -363,11 +415,12 @@ class ShflowApp(App):
         self.info = title
         self.command = command
         self.expand_depth = expand_depth
-        self.pattern: Optional["re.Pattern[str]"] = None
-        self.pattern_text = ""
+        # Search is per tab: a Workflow search/filter does not carry over.
+        self.patterns: dict[str, Optional["re.Pattern[str]"]] = {t: None for t in self.TABS}
+        self.pattern_texts: dict[str, str] = {t: "" for t in self.TABS}
+        self.match_lists: dict[str, list[Any]] = {t: [] for t in self.TABS}
+        self.match_indices: dict[str, int] = {t: -1 for t in self.TABS}
         self.filter_mode = False
-        self.matches: list[Any] = []
-        self.match_index = -1
         self.output_lines: list[str] = []
         self.hot_sort: tuple[str, bool] = ("time", True)
         self.source_file: Optional[str] = None
@@ -391,10 +444,12 @@ class ShflowApp(App):
                 yield SourceArea(
                     "", id="source", read_only=True, show_line_numbers=True, soft_wrap=False
                 )
-        yield Static("", id="status")
-        with Horizontal(id="searchbar"):
-            yield Input(placeholder="search  (plain text, or r:regex)", id="search")
-        yield Footer()
+        with Vertical(id="bottom"):
+            yield Static("", id="indicators")
+            yield Static("", id="status")
+            with Horizontal(id="searchbar"):
+                yield Input(placeholder="search  (plain text, or r:regex)", id="search")
+            yield Footer()
 
     def on_mount(self) -> None:
         self.title = "shflow  ·  " + self.command
@@ -409,6 +464,7 @@ class ShflowApp(App):
             parts.append(f"… = {self.renderer.common_prefix}")
         parts += [f"…{i} = {p}" for i, p in enumerate(self.renderer.extra_prefixes, start=2)]
         self.set_status("  ·  ".join(parts))
+        self.update_indicators()
         # Preload the first row's source so the tab is not empty.
         tree = self.query_one("#tree", Tree)
         if tree.root.children:
@@ -430,9 +486,10 @@ class ShflowApp(App):
 
     def keep(self, node: Node) -> bool:
         """With filtering, keep nodes that match or have a matching descendant."""
-        if self.pattern is None or not self.filter_mode:
+        pat = self.patterns["flow"]   # not the active tab's pattern
+        if pat is None or not self.filter_mode:
             return True
-        if self.pattern.search(self.node_text(node).plain):
+        if pat.search(self.node_text(node).plain):
             return True
         return any(self.keep(edge.target) for edge in node.children if not edge.target.hidden)
 
@@ -540,10 +597,10 @@ class ShflowApp(App):
         key, reverse = self.hot_sort
         index = {"time": 0, "share": 1, "count": 2, "loc": 3, "cmd": 4, "rank": 0}[key]
         rows.sort(key=lambda r: r[index], reverse=reverse)
-        pat = self.pattern if self.pattern is not None else None
+        pat = self.patterns["hot"]   # a Workflow search must not filter Hotspots
         n = 0
         for seconds, share, count, where, cmd, file, line in rows:
-            if pat is not None and self.filter_mode is not None and not (pat.search(cmd) or pat.search(where)):
+            if pat is not None and not (pat.search(cmd) or pat.search(where)):
                 continue
             n += 1
             # Text cells skip Textual's markup parsing: traced commands such as
@@ -615,9 +672,77 @@ class ShflowApp(App):
     def active_tab(self) -> str:
         return self.query_one("#tabs", TabbedContent).active
 
+    # Each tab keeps its own search state; the simple names below always
+    # refer to the active tab, so the existing search code stays unchanged.
+    @property
+    def pattern(self) -> Optional["re.Pattern[str]"]:
+        return self.patterns.get(self.active_tab())
+
+    @pattern.setter
+    def pattern(self, value: Optional["re.Pattern[str]"]) -> None:
+        self.patterns[self.active_tab()] = value
+
+    @property
+    def pattern_text(self) -> str:
+        return self.pattern_texts.get(self.active_tab(), "")
+
+    @pattern_text.setter
+    def pattern_text(self, value: str) -> None:
+        self.pattern_texts[self.active_tab()] = value
+
+    @property
+    def matches(self) -> list[Any]:
+        return self.match_lists.setdefault(self.active_tab(), [])
+
+    @matches.setter
+    def matches(self, value: list[Any]) -> None:
+        self.match_lists[self.active_tab()] = value
+
+    @property
+    def match_index(self) -> int:
+        return self.match_indices.get(self.active_tab(), -1)
+
+    @match_index.setter
+    def match_index(self, value: int) -> None:
+        self.match_indices[self.active_tab()] = value
+
+    def update_indicators(self) -> None:
+        """Keep the persistent search/filter readout in sync."""
+        tab_id = self.active_tab()
+        tab = {"flow": "Workflow", "hot": "Hotspots", "out": "Output", "src": "Source"}[tab_id]
+        if self.pattern is None:
+            text = Text.assemble((f"{tab}: ", "dim"), ("no search", "dim"))
+        else:
+            count = f"  {self.match_index + 1}/{len(self.matches)}" if self.matches else "  0/0"
+            parts = [
+                (f"{tab}: ", "dim"),
+                ("/" + self.pattern_text, "bold cyan"),
+            ]
+            if tab_id == "flow":   # `f` only exists in the Workflow tab
+                parts.append((("  FILTER ON" if self.filter_mode else "  filter off"),
+                              "bold yellow" if self.filter_mode else "dim"))
+            parts.append((count, "dim"))
+            parts.append(("  · Esc clears search", "dim"))
+            text = Text.assemble(*parts)
+        self.query_one("#indicators", Static).update(text)
+
     def action_tab(self, name: str) -> None:
         self.query_one("#tabs", TabbedContent).active = name
+        # Focus now as well: when the tab is already active there is no
+        # TabActivated event, so the sync below would not run (e.g. after a
+        # search submitted from the Input).
         focus = {"flow": "#tree", "hot": "#table", "out": "#log", "src": "#source"}[name]
+        self.query_one(focus).focus()
+
+    def sync_tab_focus(self) -> None:
+        """Focus the active pane's widget after any tab activation.
+
+        A mouse click on a tab header only changes `TabbedContent.active`;
+        focus stays in the old pane, so the footer keeps showing its bindings.
+        Focusing the new widget changes `active_bindings`, which makes Textual
+        recompose the footer with the right menu.
+        """
+        focus = {"flow": "#tree", "hot": "#table", "out": "#log", "src": "#source"}[self.active_tab()]
         self.query_one(focus).focus()
 
     # ---- source tab ---------------------------------------------------
@@ -749,6 +874,8 @@ class ShflowApp(App):
             self.position_source()
         if self.pattern is not None:
             self.run_search(keep_position=True)
+        self.update_indicators()
+        self.call_after_refresh(self.sync_tab_focus)
 
     def set_status(self, text: str) -> None:
         extra = ""
@@ -855,6 +982,7 @@ class ShflowApp(App):
             self.refresh_views()
         self.action_tab(self.active_tab())
         self.set_status("")
+        self.update_indicators()
 
     def action_toggle_filter(self) -> None:
         if self.pattern is None:
@@ -862,6 +990,7 @@ class ShflowApp(App):
             return
         self.filter_mode = not self.filter_mode
         self.run_search()
+        self.update_indicators()
 
     def refresh_views(self) -> None:
         self.build_tree()
@@ -902,6 +1031,7 @@ class ShflowApp(App):
             self.action_next_match(1)
         else:
             self.set_status("")
+        self.update_indicators()
 
     def action_next_match(self, step: int) -> None:
         if not self.matches:
@@ -920,6 +1050,7 @@ class ShflowApp(App):
         else:
             self.render_output(current=target)
         self.set_status("")
+        self.update_indicators()
 
     # ---- tree keys ----------------------------------------------------
 

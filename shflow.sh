@@ -47,7 +47,7 @@
 # an alias entry command is re-parsed before execution (aliases expand at
 # parse time, never from "$@"), and the analysis expands alias bodies.
 
-SHFLOW_VERSION=20261204-r09
+SHFLOW_VERSION=20261209-r01
 
 if [ -n "${BASH_SOURCE:-}" ]; then
     SHFLOW_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

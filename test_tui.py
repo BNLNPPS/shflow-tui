@@ -375,6 +375,142 @@ async def run_source_tab() -> None:
         assert app.source_title(width=14) == "…/demo.sh:7", app.source_title(width=14)
 
 
+async def run_click_zones() -> None:
+    """Branch rows split at file:line, even with brackets in the name."""
+    path = "/tmp/shflow_tui_click_demo.sh"
+    with open(path, "w") as handle:
+        handle.write("#!/usr/bin/env bash\necho one\necho two\necho three\n")
+
+    cases = (("$()", 2), ('if [ "1" = "1" ] || [ "1" = "true" ] ;', 3))
+    for name, line in cases:
+        root = Node(kind="command", name="demo")
+        sub = Node(kind="branch", name=name, file=path, line=line)
+        sub.add(Node(kind="external", name="echo", args="one", file=path, line=4))
+        root.add(sub)
+        app = ShflowApp(root=root, renderer=Renderer(color=True, root="/tmp"),
+                        hotspots=[], total_time=None, output=None)
+        async with app.run_test(size=(120, 30)) as pilot:
+            from textual.widgets import TextArea, Tree
+
+            tree = app.query_one("#tree", Tree)
+            node = tree.root.children[0]
+            node.collapse()
+            await pilot.pause()
+            text = tree.render_line(1).text
+            start = tree.source_col_at(1)
+            assert start is not None and start > 0, (name, text)
+            assert f":{line}" in text[start:], (name, text, start)
+
+            # Click on the file:line: source opens, node stays closed.
+            src = app.query_one("#source", TextArea)
+            await pilot.click(Tree, offset=(start + 2, 1))
+            await pilot.pause()
+            assert app.active_tab() == "src", app.active_tab()
+            assert src.cursor_location == (line - 1, 0), src.cursor_location
+            assert not node.is_expanded, "location click must not toggle"
+
+            # Click on the command/tag part: toggle, staying in Workflow.
+            app.action_tab("flow")
+            await pilot.pause()
+            await pilot.click(Tree, offset=(start - 2, 1))
+            await pilot.pause()
+            assert app.active_tab() == "flow", app.active_tab()
+            assert node.is_expanded, "command-side click must toggle"
+
+
+async def run_footer_sync() -> None:
+    """Every tab switch leaves the footer showing that tab's bindings."""
+    from textual.widgets import Footer, TabbedContent
+
+    app = make_app()
+    async with app.run_test(size=(120, 30)) as pilot:
+        footer = app.query_one(Footer)
+        tabs = app.query_one("#tabs", TabbedContent)
+
+        def keys() -> list[str]:
+            return [c.key_display for c in footer.children
+                    if getattr(c, "key_display", None)]
+
+        await pilot.pause()
+        assert "o" in keys() and "f" in keys(), keys()  # Workflow
+        # A mouse click on a tab header changes `active` without calling
+        # action_tab(), so focus (and the footer) must be synced by the event.
+        tabs.active = "hot"
+        await pilot.pause()
+        assert app.focused is not None
+        assert "o" in keys() and "f" not in keys(), keys()  # Hotspots
+        tabs.active = "out"
+        await pilot.pause()
+        assert "o" not in keys() and "f" not in keys(), keys()  # Output
+        # Rapid switches must end on the last tab's menu too.
+        await pilot.press("1")
+        await pilot.press("2")
+        await pilot.press("3")
+        await pilot.pause()
+        assert app.active_tab() == "out"
+        assert "o" not in keys() and "f" not in keys(), keys()
+
+
+async def run_search_indicators() -> None:
+    """Indicators show per-tab search state; searches do not leak between tabs."""
+    from textual.widgets import Static
+
+    app = make_app()
+    async with app.run_test(size=(120, 30)) as pilot:
+        bar = app.query_one("#indicators", Static)
+
+        def shown() -> str:
+            return str(bar.content)
+
+        await pilot.pause()   # let on_mount settle before sending keys
+        assert "no search" in shown(), shown()
+        # The bottom rows must stack, not overlap: Textual docks every
+        # bottom-docked widget at the same edge rows, so they live in one
+        # docked container now.
+        from textual.widgets import Footer
+
+        rows = [bar.region, app.query_one("#status").region, app.query_one(Footer).region]
+        assert all(r.height == 1 for r in rows), rows
+        assert rows[0].y + 1 == rows[1].y and rows[1].y + 1 == rows[2].y, rows
+        await pilot.press("slash")
+        for ch in "needle":
+            await pilot.press(ch)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert "Workflow" in shown() and "/needle" in shown(), shown()
+        assert "1/1" in shown(), shown()
+        assert "Esc clears search" in shown(), shown()
+        await pilot.press("f")
+        await pilot.pause()
+        assert "FILTER ON" in shown(), shown()
+
+        # Switching tabs: Hotspots has its own (empty) search, so the
+        # Workflow filter does not hide its rows.
+        await pilot.press("2")
+        await pilot.pause()
+        assert "Hotspots" in shown() and "no search" in shown(), shown()
+        assert app.query_one("#table", SelectableTable).row_count == 2
+        await pilot.press("slash")
+        for ch in "grep":
+            await pilot.press(ch)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert "/grep" in shown(), shown()
+        assert "filter" not in shown().lower(), shown()  # f is workflow-only
+
+        # Back to Workflow: its pattern and filter survived.
+        await pilot.press("1")
+        await pilot.pause()
+        assert "Workflow" in shown() and "/needle" in shown(), shown()
+        assert "FILTER ON" in shown(), shown()
+        names = [t.data.node.name for t in app.tree_nodes() if isinstance(t.data, Entry)]
+        assert "needle" in names and "grep" not in names, names
+        await pilot.press("escape")
+        await pilot.pause()
+        assert "no search" in shown(), shown()
+        assert "Esc clears" not in shown(), shown()
+
+
 if __name__ == "__main__":
     try:
         asyncio.run(run())
@@ -383,6 +519,12 @@ if __name__ == "__main__":
         print("def-lines test passed")
         asyncio.run(run_source_tab())
         print("source-tab test passed")
+        asyncio.run(run_click_zones())
+        print("click-zones test passed")
+        asyncio.run(run_footer_sync())
+        print("footer-sync test passed")
+        asyncio.run(run_search_indicators())
+        print("search-indicators test passed")
     except AssertionError as exc:
         print("FAIL:", exc)
         sys.exit(1)

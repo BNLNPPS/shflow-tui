@@ -67,17 +67,25 @@ showVersions asetup  ⏱ 132ms 100%
 Run the builder directly; do **not** source it:
 
 ```bash
-./Build-env.sh              # create .venv and .lsp
-./Build-env.sh --force      # recreate both
+./Build-env.sh                  # create .venv and .lsp
+./Build-env.sh --force          # recreate both
+./Build-env.sh --install-python # install Python locally in .venv and rebuild it
+./Build-env.sh --slim           # create .venv without pip; install packages with uv
+./Build-env.sh --force --python-version 3.12   # use an existing/installed Python 3.12
+./Build-env.sh --install-python --python-version 3.12.9  # install that exact version
 ./Build-env.sh --help
 ```
 
 This creates:
 
-- `.venv/` — Python ≥ 3.9 virtual environment with the packages above (it installs `python3.11` with `dnf` if no suitable Python is found)
+- `.venv/` — Python ≥ 3.9 virtual environment with the packages above (default version 3.11; it installs Python with `dnf` if no suitable one is found; `--install-python` instead installs a standalone Python locally in `.venv/.python` with `uv` and recreates `.venv` from it, even when another Python is available)
 - `.lsp/` — `bash-language-server`; if npm is not found, Node.js is downloaded to `.node/`
 
-`SHFLOW_PYTHON` selects the Python used for the venv, and `NODE_VERSION` the local Node.js version.
+`--slim` creates `.venv` with `--without-pip` and installs the packages with `uv pip`, so no pip is left in the venv; `*.dist-info` metadata is kept. Adding packages later needs `uv pip install --python .venv/bin/python <package>`. A plain rerun of `Build-env.sh` restores pip automatically; use `--force` to also drop `setuptools` from a previously non-slim venv.
+
+`-V, --python-version V` (or `PY_INSTALL_VERSION=V`) selects the Python version: `--install-python` asks uv for that exact version (e.g. `3.12.9`), while the dnf fallback and auto-discovery use `major.minor` (e.g. `3.12`) and require a matching interpreter. Use `--force` when switching the version of an existing `.venv`.
+
+`SHFLOW_PYTHON` selects a specific Python executable for the venv (takes precedence in auto-discovery; ignored with `--install-python`); `UV_VERSION` selects the `uv` version (downloaded to `.uv/` if missing, used by `--install-python` and `--slim`), and `NODE_VERSION` the local Node.js version.
 `./setup.sh` is an older, simpler installer.
 
 ---
@@ -172,7 +180,7 @@ selection.
 
 | Key | Action |
 |---|---|
-| `/` | search the **active tab**: workflow rows, hotspot rows (the pattern also filters them), output lines or source lines |
+| `/` | search the **active tab**: workflow rows, hotspot rows (the pattern also filters them), output lines or source lines; each tab keeps its own pattern |
 | `n` / `N` | next / previous match |
 | `f` | filter: hide branches without a match (Workflow tab only) |
 | `o` | open the highlighted row's source (Workflow and Hotspots tabs; right-click works everywhere in Workflow) |
@@ -180,7 +188,12 @@ selection.
 | `→` / `←` | expand / collapse (or go to the parent) |
 | `*` / `x` / `z` | expand the subtree / expand all / collapse all |
 
-The bottom line lists the keys that apply to the focused tab.
+The bar just above the status line shows the active tab's search pattern and
+match count (or `no search`), and reminds you that `Esc` clears the search; in
+the Workflow tab it also shows the filter
+state, since `f` only applies there. So a
+Workflow search no longer filters the Hotspots tab: each tab has its own
+pattern. The bottom line lists the keys that apply to the focused tab.
 
 **Hotspots tab:** click a column header to sort; `Enter` jumps to the node in
 the workflow. **Output tab:** scrollable, with the same `/` search.
@@ -192,8 +205,11 @@ keeps the last path components so the file name stays visible — the full
 path is shown in the status line when the tab opens. The tab follows the
 highlighted workflow row in the background; `o` opens the highlighted row —
 a function row at its call site, a `def` row at the definition — and
-**right-click opens any row without expanding/collapsing it**; clicking a
-leaf row (or a `def` row) opens it too. The opened line is marked with a
+**right-click opens any row without expanding/collapsing it**; on a branch
+row, a left click on the `file:line` part (e.g. `…/bin/athena.py:42`) opens
+its source, while a click on the command/tag part expands/collapses it — this
+works for untagged rows such as `if [ "1" = "1" ] ;  file:line` too. Clicking
+a leaf row (or a `def` row) opens it. The opened line is marked with a
 background band, the caret sits at its *beginning*, and `y` copies it. From
 the Hotspots tab, `o` opens the cursor row's location.
 Global keys: `1` `2` `3` `4` or click to switch tabs, `?` help, `q` quit. After
