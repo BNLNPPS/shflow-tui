@@ -872,10 +872,20 @@ class TraceData:
         text = read_text(path)
         if not text.strip():
             return None
-        # `--trace` puts python shims first in PATH; show the real interpreter instead.
+        # `--trace` puts python shims first in PATH.  A shim followed by :LINE
+        # is the *location* of a python invocation: the shim script is real
+        # code (the interpreter binary has no lines), so it is kept as-is.
+        # Inside a *command*, the shim path only names the interpreter to run,
+        # so it is rewritten to the real binary found in the snapshot's PATH.
+
+        def real_interpreter(match: re.Match[str]) -> str:
+            if match.group(2) is not None:   # a file:line site -- keep the shim
+                return match.group(0)
+            return snapshot.find_command(match.group(1)) or match.group(0)
+
         text = re.sub(
-            r"/[^\s=:'\";]*?/shflow\.[^/\s]+/shims/(python[\d.]*)",
-            lambda m: snapshot.find_command(m.group(1)) or m.group(0),
+            r"/[^\s=:'\";]*?/shflow\.[^/\s]+/shims/(python[\d.]*)(:\d+)?",
+            real_interpreter,
             text,
         )
         records: list[TraceRecord] = []
@@ -939,8 +949,11 @@ class TraceData:
         them folds into the previous ranked command -- the command that was
         actually still running:
 
-        - Records from shflow itself (shflow.sh, the interpreter shims, the
-          trace environment), which is bookkeeping, not workflow.
+        - Records from shflow itself (shflow.sh and the trace environment),
+          which is bookkeeping, not workflow.  The PATH shims under
+          $snapshot/shims are the exception: they are the code location of
+          python invocations (the interpreter itself is a binary), so their
+          records stay ranked.
         - Records without a source file, i.e. commands run by a child
           `/bin/sh -c` from inside a program (BASH_SOURCE is empty).  Such a
           record cannot be located, and the gap after it is usually the
@@ -952,6 +965,7 @@ class TraceData:
         """
         internal = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shflow.sh"))
         snapshot_dir = os.path.abspath(str(self.snapshot.dir)) if str(self.snapshot.dir) else ""
+        shims_dir = os.path.join(snapshot_dir, "shims") if snapshot_dir else ""
 
         def is_internal(record: TraceRecord) -> bool:
             if not record.file:
@@ -959,7 +973,11 @@ class TraceData:
             path = os.path.abspath(record.file)
             if path == internal:
                 return True
-            return bool(snapshot_dir) and (path == snapshot_dir or path.startswith(snapshot_dir + os.sep))
+            if not snapshot_dir:
+                return False
+            if shims_dir and (path == shims_dir or path.startswith(shims_dir + os.sep)):
+                return False  # the python shims are traced workflow, not bookkeeping
+            return path == snapshot_dir or path.startswith(snapshot_dir + os.sep)
 
         ranked_records = [r for r in self.records if r.ts is not None and not is_internal(r)]
         located = [r for r in ranked_records if r.file]
@@ -4199,7 +4217,9 @@ class Renderer:
         for seconds, count, cmd, file, line in trace.hotspots(limit, self.min_time):
             share = f"{100.0 * seconds / self.total_time:>4.0f}%" if self.total_time else ""
             times = f" ×{count}" if count > 1 else ""
-            where = f"  {self._short_path(file)}:{line}" if file and line else ""
+            where = f"  {self._short_path(file)}" if file else ""
+            if file and line:
+                where += f":{line}"
             lines.append(f"  {format_seconds(seconds):>8} {share}{times}  {truncate(cmd, 90)}{where}")
         return lines
 
@@ -4353,7 +4373,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--hotspots", type=int, default=8, metavar="N", help="list the N slowest commands by exclusive time (0 disables)")
     analyze.add_argument("--output", metavar="FILE", help="save command stdout+stderr to FILE (requires --trace)")
     analyze.add_argument("--show-output", type=int, default=0, metavar="N", help="show the last N lines of command output")
-    analyze.add_argument("--tui", action="store_true", help="show the result in an interactive 4-tab terminal UI instead of text")
+    analyze.add_argument("--tui", action="store_true", help="show the result in an interactive 5-tab terminal UI instead of text")
     analyze.add_argument("--no-lsp", action="store_true")
     analyze.add_argument("--lsp-server")
     analyze.add_argument("--lsp-calls", dest="lsp_calls", action="store_true", default=None)

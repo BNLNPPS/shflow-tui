@@ -20,7 +20,7 @@
 #   --hotspots N         list the N slowest commands by exclusive time (default: 8)
 #   --output FILE        save command stdout+stderr (requires --trace)
 #   --show-output N      show the last N lines of command output
-#   --tui                interactive 3-tab terminal UI (implies --trace)
+#   --tui                interactive 5-tab terminal UI (implies --trace)
 #   --lsp-server PATH    override the LSP executable
 #   --depth N            maximum graph depth (default: 8)
 #   --max-nodes N        maximum rendered nodes (default: 250)
@@ -47,7 +47,7 @@
 # an alias entry command is re-parsed before execution (aliases expand at
 # parse time, never from "$@"), and the analysis expands alias bodies.
 
-SHFLOW_VERSION=20261209-r01
+SHFLOW_VERSION=20261211-r01
 
 if [ -n "${BASH_SOURCE:-}" ]; then
     SHFLOW_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

@@ -10,7 +10,7 @@ session**, and shows how it really runs:
 - **See** which functions, scripts, aliases, builtins and external programs it calls, and in what order
 - **Follow** only the path that actually ran (`--trace`), with variable values at the line where they were assigned
 - **Time** every step, and list the slowest commands (hotspots)
-- **Explore** the result in a 4-tab TUI (`--tui`): workflow tree with mouse and search, hotspots, command output, source code
+- **Explore** the result in a 5-tab TUI (`--tui`): workflow tree with mouse and search, hotspots, command output, source code, legend
 
 ```text
 $ source ${ATLAS_LOCAL_ROOT_BASE}/user/atlasLocalSetup.sh -q
@@ -46,7 +46,7 @@ showVersions asetup  ⏱ 132ms 100%
 | Polyglot scripts | Shell/Python scripts such as `athena.py` and `rucio-tui`: the shell header is shown, then the Python body it re-executes |
 | Dynamic targets | With `--trace`, `runpy.run_path`/`runpy.run_module` calls (e.g. `athena.py` running the job options) are followed to the script the line trace saw starting at the call site |
 | Traced sources | `source \`which x\`` / `source $(cmd)` / `source $var` are resolved to the file the trace saw sourced (bash records commands expanded) |
-| TUI | `--tui`: tabs for Workflow, Hotspots, Output and Source; mouse click/scroll, selection by character, copy and search |
+| TUI | `--tui`: tabs for Workflow, Hotspots, Output, Source and Legend; mouse click/scroll, selection by character, copy and search |
 | Other formats | ASCII tree (default), Mermaid and JSON |
 | LSP and AST | `bash-language-server` (Bash) or Shuck (Zsh) plus Tree-sitter; falls back to AST-only |
 
@@ -154,15 +154,18 @@ command), so it adds up to the total run time, and names the source file and
 line where the command ran. Commands from shflow itself, and commands without
 a source file (child `sh -c` shells spawned inside a program, e.g. ROOT/Cling
 startup probes), are not ranked; their time folds into the previous located
-command, which is the one that was actually running. Tree times are inclusive
-and can overlap for concurrent pipelines. Use `--no-timing`, `--min-time SEC`
-and `--hotspots N` to tune it.
+command, which is the one that was actually running. Python invocations are
+located at their `PATH` shim (`<snapshot>/shims/python:LINE`) — the shim is
+the code that ran, and the interpreter binary has no lines; the shims live in
+the snapshot, so `--keep` preserves them for later reading. Tree times are
+inclusive and can overlap for concurrent pipelines. Use `--no-timing`,
+`--min-time SEC` and `--hotspots N` to tune it.
 
 ---
 
 ## The TUI (`--tui`)
 
-`--tui` switches the output from text to an interactive screen with four tabs
+`--tui` switches the output from text to an interactive screen with five tabs
 (it implies `--trace`; it needs a terminal and falls back to text otherwise).
 
 | Tab | Content |
@@ -171,6 +174,7 @@ and `--hotspots N` to tune it.
 | **2 Hotspots** | sortable table of the slowest commands |
 | **3 Output** | the command's stdout and stderr |
 | **4 Source** | the source file of the highlighted row, at its line |
+| **5 Legend** | directory prefix contractions and the tag legend |
 
 **Workflow tab:** click a node (or press Space/Enter) to open or close it;
 scroll with the mouse wheel. Drag to select characters (also in Hotspots); `y` or
@@ -180,10 +184,10 @@ selection.
 
 | Key | Action |
 |---|---|
-| `/` | search the **active tab**: workflow rows, hotspot rows (the pattern also filters them), output lines or source lines; each tab keeps its own pattern |
+| `/` | search the **active tab**: workflow rows, hotspot rows (the pattern also filters them), output, source or legend lines; each tab keeps its own pattern |
 | `n` / `N` | next / previous match |
 | `f` | filter: hide branches without a match (Workflow tab only) |
-| `o` | open the highlighted row's source (Workflow and Hotspots tabs; right-click works everywhere in Workflow) |
+| `o` | open the highlighted row's source (Workflow and Hotspots tabs; left-click a row in Hotspots, or the `file:line` part in Workflow) |
 | `Esc` | clear the search |
 | `→` / `←` | expand / collapse (or go to the parent) |
 | `*` / `x` / `z` | expand the subtree / expand all / collapse all |
@@ -195,8 +199,13 @@ state, since `f` only applies there. So a
 Workflow search no longer filters the Hotspots tab: each tab has its own
 pattern. The bottom line lists the keys that apply to the focused tab.
 
-**Hotspots tab:** click a column header to sort; `Enter` jumps to the node in
-the workflow. **Output tab:** scrollable, with the same `/` search.
+**Hotspots tab:** click a column header to sort; left-click a row to open its
+source at the corresponding line (like a leaf row in Workflow) — a python
+invocation opens the `PATH` shim that ran it (`<snapshot>/shims/python`, part
+of the snapshot, so it is browsable while the TUI is open and kept with
+`--keep`); rows that name a binary have no source to open and only select the
+row; `Enter` jumps
+to the node in the workflow. **Output tab:** scrollable, with the same `/` search.
 **Source tab:** read-only, with line numbers and syntax highlighting
 (bash, zsh, python). A fixed header names the open file and line (it does not
 scroll with the text); long paths are contracted with the same `…`/`…2`
@@ -205,14 +214,18 @@ keeps the last path components so the file name stays visible — the full
 path is shown in the status line when the tab opens. The tab follows the
 highlighted workflow row in the background; `o` opens the highlighted row —
 a function row at its call site, a `def` row at the definition — and
-**right-click opens any row without expanding/collapsing it**; on a branch
-row, a left click on the `file:line` part (e.g. `…/bin/athena.py:42`) opens
-its source, while a click on the command/tag part expands/collapses it — this
-works for untagged rows such as `if [ "1" = "1" ] ;  file:line` too. Clicking
-a leaf row (or a `def` row) opens it. The opened line is marked with a
+on a branch row, a left click on the `file:line` part (e.g. `…/bin/athena.py:42`)
+opens its source without expanding/collapsing, while a click on the
+command/tag part expands/collapses it — this works for untagged rows such as
+`if [ "1" = "1" ] ;  file:line` too. Clicking a leaf row (or a `def` row)
+opens it. The opened line is marked with a
 background band, the caret sits at its *beginning*, and `y` copies it. From
-the Hotspots tab, `o` opens the cursor row's location.
-Global keys: `1` `2` `3` `4` or click to switch tabs, `?` help, `q` quit. After
+the Hotspots tab, `o` or a left click opens the cursor row's location.
+**Legend tab:** read-only reference listing the `…`/`…2` directory prefixes
+that shorten paths in the tree and Source header, together with the bracketed
+tag legend (`[function]`, `[script]`, …). It keeps both notes off the status
+line; `/` searches it and `y` copies the caret line.
+Global keys: `1` `2` `3` `4` `5` or click to switch tabs, `?` help, `q` quit. After
 the UI closes, `--output FILE` still saves the command output, but `--output -`
 and `--show-output` do not print it again: the Output tab already showed it.
 
@@ -223,7 +236,7 @@ and `--show-output` do not print it again: the Output tab already showed it.
 | Option | Meaning |
 |---|---|
 | `--trace` | Run the command under shell tracing (opt-in; **executes the command**) |
-| `--tui` | Interactive 4-tab UI instead of text (implies `--trace`) |
+| `--tui` | Interactive 5-tab UI instead of text (implies `--trace`) |
 | `--executed-only` | Show only reached paths (default with `--trace`) |
 | `--all` | With `--trace`, also show unexecuted static branches |
 | `--main-flow` | Show only function calls, script sourcing and execution |
@@ -271,8 +284,8 @@ shflow --trace --main-flow showVersions Athena
 # Explore interactively
 shflow --tui --depth 15 lcgPkg -d Python 3.11.9,gcc14
 
-# Trace an Athena Python configuration in the TUI
-shflow --trace --tui python -m AthExHelloWorld.HelloWorldConfig
+# Trace an Athena Python configuration in the TUI (after asetup)
+shflow --tui athena AthExHelloWorld/HelloWorldConfig.py
 
 # Save the output, print the chart
 shflow --trace --output /tmp/showVersions.out showVersions Athena
@@ -310,7 +323,7 @@ current shell
   │    ├─ Tree-sitter: tree-sitter-bash / tree-sitter-zsh
   │    └─ graph builder + timing → ASCII / Mermaid / JSON
   │
-  └─ shflow_tui.py (--tui): Textual app with the 4 tabs
+  └─ shflow_tui.py (--tui): Textual app with the 5 tabs
 ```
 
 The runtime snapshot is the source of truth for what exists in the shell, and

@@ -1,4 +1,4 @@
-"""Interactive 4-tab terminal UI for shflow (requires the optional `textual`)."""
+"""Interactive 5-tab terminal UI for shflow (requires the optional `textual`)."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ MAX_OUTPUT_LINES = 20000
 HELP = """\
 [b]shflow TUI[/b]
 
-[b]Tabs[/b]      1 workflow · 2 hotspots · 3 output · 4 source · Tab / Shift+Tab · click a tab
+[b]Tabs[/b]      1 workflow · 2 hotspots · 3 output · 4 source · 5 legend · Tab / Shift+Tab · click a tab
 [b]Tree[/b]      click or Space/Enter toggle · ← collapse · → expand
            * expand subtree · z collapse all · x expand all
 [b]Search[/b]    / searches the active tab (workflow rows, hotspot rows,
@@ -55,13 +55,13 @@ HELP = """\
            filter state in the workflow tab, where f applies)
            f (workflow tab only) hides non-matching branches;
            in the hotspots tab the pattern filters the rows
-[b]Hotspots[/b]  click a column header to sort · Enter jumps to the workflow node
-           o opens the cursor row's location
-[b]Source[/b]    o opens the highlighted row's file · right-click opens any row
-           without expanding/collapsing it · on a branch row, click the
-           file:line part to open the source, the rest to expand/collapse ·
-           clicking a leaf row (or a def row) opens it too ·
-           the header names the open file, the caret sits
+[b]Hotspots[/b]  click a column header to sort · click a row to open its source
+           (a binary location only selects the row) ·
+           Enter jumps to the workflow node · o opens the cursor row's location
+[b]Source[/b]    o opens the highlighted row's file · on a branch row, click the
+           file:line part to open the source without expanding/collapsing,
+           the rest to expand/collapse · clicking a leaf row (or a def row)
+           opens it too · the header names the open file, the caret sits
            at the start of the marked line, y copies it · read-only, line
            numbers, syntax highlighting
 [b]Select[/b]    drag with the left button to select characters (all tabs; double-click a word in Output)
@@ -181,7 +181,7 @@ class LineSelectMixin:
 
 
 class SelectableTable(LineSelectMixin, DataTable):
-    BINDINGS = [Binding("o", "open_source", "Source: o or right-click")]
+    BINDINGS = [Binding("o", "open_source", "Open source")]
 
     def action_open_source(self) -> None:
         self.app.action_open_source()
@@ -192,8 +192,31 @@ class SelectableTable(LineSelectMixin, DataTable):
     def line_key(self, y: int) -> int:
         return y if y == 0 else int(self.scroll_offset.y) + y
 
+    def open_source_at(self, y: int) -> bool:
+        """Open the source of the hotspot row at widget line `y`.
+
+        Widget line 0 is the header, which sorts on click and has no source.
+        """
+        if y <= 0:
+            return False
+        row = self.line_key(y) - 1
+        where = self.app.hotspot_source(row)  # type: ignore[attr-defined]
+        if where is None:
+            return False
+        self.move_cursor(row=row, scroll=False)  # the clicked row is visible
+        self.app.open_hotspot_source(*where)  # type: ignore[attr-defined]
+        return True
+
     async def _on_click(self, event: events.Click) -> None:
         if self.sel_moved:
+            event.prevent_default()
+            event.stop()
+            return
+        if event.button != 1:
+            return
+        if self.open_source_at(event.y):
+            # Keep DataTable from also selecting the row (which would jump to
+            # the workflow node); the click only selects it and opens source.
             event.prevent_default()
             event.stop()
 
@@ -202,7 +225,7 @@ class SelectableTree(LineSelectMixin, Tree):
     # Keys that only make sense for the workflow tree; they show in the
     # footer only while this tab is focused.
     BINDINGS = [
-        Binding("o", "open_source", "Source: o or right-click"),
+        Binding("o", "open_source", "Open source"),
         Binding("f", "toggle_filter", "Filter"),
         Binding("Y,shift+y", "copy_subtree", "Copy subtree", show=False),
     ]
@@ -278,10 +301,10 @@ class SelectableTree(LineSelectMixin, Tree):
             event.stop()
             return
         if event.button == 3:
-            # Right click opens the row's source and never expands/collapses.
+            # Right-click used to open the source; it is now inert. Textual's
+            # Tree toggles on any button, so swallow it explicitly.
             event.prevent_default()
             event.stop()
-            self.open_source_at(event.y)
             return
         if event.button != 1:
             return
@@ -329,6 +352,20 @@ def copy_text(app: App, text: str) -> None:
             break
 
 
+def is_binary_file(path: str) -> bool:
+    """True when `path` has no readable text source.
+
+    A NUL byte in the first block is the classic binary signal (what file(1)
+    uses); scripts such as /usr/bin/ldd or the python shims pass, while an
+    ELF interpreter or a .so does not.
+    """
+    try:
+        with open(path, "rb") as handle:
+            return b"\0" in handle.read(1024)
+    except OSError:
+        return False
+
+
 @dataclass
 class Entry:
     node: Node
@@ -358,7 +395,7 @@ class HelpScreen(ModalScreen):
 
 class ShflowApp(App):
     TITLE = "shflow"
-    TABS = ("flow", "hot", "out", "src")
+    TABS = ("flow", "hot", "out", "src", "legend")
     CSS = """
     /* Textual docks every bottom-docked widget at the same edge rows, so the
     bottom area must be ONE docked container that stacks its children. */
@@ -386,6 +423,7 @@ class ShflowApp(App):
         Binding("2", "tab('hot')", "Hotspots"),
         Binding("3", "tab('out')", "Output"),
         Binding("4", "tab('src')", "Source"),
+        Binding("5", "tab('legend')", "Legend"),
         Binding("slash", "open_search", "Search"),
         Binding("n", "next_match(1)", "Next", show=False),
         Binding("N,shift+n", "next_match(-1)", "Prev", show=False),
@@ -422,6 +460,7 @@ class ShflowApp(App):
         self.match_indices: dict[str, int] = {t: -1 for t in self.TABS}
         self.filter_mode = False
         self.output_lines: list[str] = []
+        self.legend_lines: list[str] = []
         self.hot_sort: tuple[str, bool] = ("time", True)
         self.source_file: Optional[str] = None
         self.source_line: int = 0
@@ -431,19 +470,21 @@ class ShflowApp(App):
     def compose(self) -> ComposeResult:
         yield Header()
         with TabbedContent(initial="flow", id="tabs"):
-            with TabPane("Workflow", id="flow"):
+            with TabPane("1 Workflow", id="flow"):
                 yield SelectableTree("", id="tree")
-            with TabPane("Hotspots", id="hot"):
+            with TabPane("2 Hotspots", id="hot"):
                 yield SelectableTable(id="table", cursor_type="row", zebra_stripes=True)
-            with TabPane("Output", id="out"):
+            with TabPane("3 Output", id="out"):
                 yield TextArea(
                     "", id="log", read_only=True, show_line_numbers=False, soft_wrap=False
                 )
-            with TabPane("Source", id="src"):
+            with TabPane("4 Source", id="src"):
                 yield Static("", id="source-title")
                 yield SourceArea(
                     "", id="source", read_only=True, show_line_numbers=True, soft_wrap=False
                 )
+            with TabPane("5 Legend", id="legend"):
+                yield TextArea("", id="legend-text", read_only=True, soft_wrap=False)
         with Vertical(id="bottom"):
             yield Static("", id="indicators")
             yield Static("", id="status")
@@ -458,12 +499,8 @@ class ShflowApp(App):
         self.build_tree()
         self.build_table()
         self.build_output()
-        # The contracted path prefixes, as the CLI prints them above the tree.
-        parts = []
-        if self.renderer.common_prefix:
-            parts.append(f"… = {self.renderer.common_prefix}")
-        parts += [f"…{i} = {p}" for i, p in enumerate(self.renderer.extra_prefixes, start=2)]
-        self.set_status("  ·  ".join(parts))
+        self.build_legend()
+        self.set_status("")
         self.update_indicators()
         # Preload the first row's source so the tab is not empty.
         tree = self.query_one("#tree", Tree)
@@ -592,7 +629,9 @@ class ShflowApp(App):
         rows = []
         for seconds, count, cmd, file, line in self.hotspots:
             share = 100.0 * seconds / self.total_time if self.total_time else 0.0
-            where = f"{self.renderer._short_path(file)}:{line}" if file and line else ""
+            where = f"{self.renderer._short_path(file)}" if file else ""
+            if file and line:
+                where += f":{line}"
             rows.append((seconds, share, count, where, cmd, file, line))
         key, reverse = self.hot_sort
         index = {"time": 0, "share": 1, "count": 2, "loc": 3, "cmd": 4, "rank": 0}[key]
@@ -667,6 +706,22 @@ class ShflowApp(App):
         log.selection = Selection((current, match.start()), (current, end))
         log.scroll_to(y=max(0, current - 3), animate=False)
 
+    # ---- legend tab ----------------------------------------------------
+
+    def build_legend(self) -> None:
+        """The path contractions and tag legend, off the status line."""
+        lines = ["Directory prefixes (short forms used in the tree and Source header)"]
+        if self.renderer.common_prefix:
+            lines.append(f"  …  = {self.renderer.common_prefix}")
+        for i, path in enumerate(self.renderer.extra_prefixes, start=2):
+            lines.append(f"  …{i} = {path}")
+        if not self.renderer.common_prefix and not self.renderer.extra_prefixes:
+            lines.append("  (none — all paths are shown in full)")
+        lines += ["", "Tags (the bracketed labels on tree rows)"]
+        lines += [f"  [{tag}]".ljust(18) + info for tag, info in TAG_INFO.items()]
+        self.legend_lines = lines
+        self.query_one("#legend-text", TextArea).load_text("\n".join(lines))
+
     # ---- tabs and search ----------------------------------------------
 
     def active_tab(self) -> str:
@@ -709,7 +764,8 @@ class ShflowApp(App):
     def update_indicators(self) -> None:
         """Keep the persistent search/filter readout in sync."""
         tab_id = self.active_tab()
-        tab = {"flow": "Workflow", "hot": "Hotspots", "out": "Output", "src": "Source"}[tab_id]
+        tab = {"flow": "Workflow", "hot": "Hotspots", "out": "Output",
+               "src": "Source", "legend": "Legend"}[tab_id]
         if self.pattern is None:
             text = Text.assemble((f"{tab}: ", "dim"), ("no search", "dim"))
         else:
@@ -731,7 +787,8 @@ class ShflowApp(App):
         # Focus now as well: when the tab is already active there is no
         # TabActivated event, so the sync below would not run (e.g. after a
         # search submitted from the Input).
-        focus = {"flow": "#tree", "hot": "#table", "out": "#log", "src": "#source"}[name]
+        focus = {"flow": "#tree", "hot": "#table", "out": "#log",
+                 "src": "#source", "legend": "#legend-text"}[name]
         self.query_one(focus).focus()
 
     def sync_tab_focus(self) -> None:
@@ -742,7 +799,8 @@ class ShflowApp(App):
         Focusing the new widget changes `active_bindings`, which makes Textual
         recompose the footer with the right menu.
         """
-        focus = {"flow": "#tree", "hot": "#table", "out": "#log", "src": "#source"}[self.active_tab()]
+        focus = {"flow": "#tree", "hot": "#table", "out": "#log",
+                 "src": "#source", "legend": "#legend-text"}[self.active_tab()]
         self.query_one(focus).focus()
 
     # ---- source tab ---------------------------------------------------
@@ -851,6 +909,24 @@ class ShflowApp(App):
             return
         self.open_source(where[0], where[1], switch=switch)
 
+    def hotspot_source(self, row: int) -> Optional[tuple[str, int]]:
+        """The (file, line) encoded in a hotspot row's key, if it has one."""
+        table = self.query_one("#table", SelectableTable)
+        if not 0 <= row < table.row_count:
+            return None
+        key = str(table.coordinate_to_cell_key(Coordinate(row, 0)).row_key.value)
+        if "\0" not in key:
+            return None  # e.g. the "no timing data" placeholder row
+        file, line, _cmd = key.split("\0", 2)
+        return (file, int(line) if line.isdigit() else 1) if file else None
+
+    def open_hotspot_source(self, file: str, line: int) -> None:
+        """Open a hotspot row's location; a binary has no source to show."""
+        if is_binary_file(file):
+            self.set_status(f"{self.renderer._short_path(file)} — binary, no source to open")
+            return
+        self.open_source(file, line)
+
     def action_open_source(self) -> None:
         """`o`: open the highlighted workflow row, or the cursor hotspot row."""
         tab = self.active_tab()
@@ -861,13 +937,9 @@ class ShflowApp(App):
                 self.open_node_source(entry, switch=True)
         elif tab == "hot":
             table = self.query_one("#table", SelectableTable)
-            if table.cursor_row >= 0 and table.row_count:
-                key = str(table.coordinate_to_cell_key(
-                    Coordinate(table.cursor_row, 0)).row_key.value)
-                if "\0" in key:
-                    file, line, _cmd = key.split("\0", 2)
-                    if file:
-                        self.open_source(file, int(line) if line.isdigit() else 1)
+            where = self.hotspot_source(table.cursor_row)
+            if where is not None:
+                self.open_hotspot_source(*where)
 
     def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
         if getattr(event.pane, "id", None) == "src":
@@ -928,14 +1000,14 @@ class ShflowApp(App):
                 text = tree.line_text(tree.cursor_line).strip()
         elif tab == "out":
             text = self.query_one("#log", TextArea).selected_text
-        elif tab == "src":
-            src = self.query_one("#source", TextArea)
-            text = src.selected_text
+        elif tab in ("src", "legend"):
+            area = self.query_one("#source" if tab == "src" else "#legend-text", TextArea)
+            text = area.selected_text
             if not text:
                 # No selection: copy the line the caret is on.
-                row, _column = src.cursor_location
+                row, _column = area.cursor_location
                 try:
-                    text = str(src.document[row])
+                    text = str(area.document[row])
                 except IndexError:
                     text = ""
         elif tab == "hot":
@@ -1024,6 +1096,10 @@ class ShflowApp(App):
                 index for index, line in enumerate(src.text.splitlines())
                 if self.pattern.search(line)
             ]
+        elif tab == "legend":
+            self.matches = [
+                i for i, line in enumerate(self.legend_lines) if self.pattern.search(line)
+            ]
         else:
             self.matches = [i for i, line in enumerate(self.output_lines) if self.pattern.search(line)]
         self.match_index = -1
@@ -1045,6 +1121,10 @@ class ShflowApp(App):
             self.query_one("#table", DataTable).move_cursor(row=target)
         elif tab == "src":
             self.query_one("#source", TextArea).move_cursor(
+                (target, 0), select=False, center=True
+            )
+        elif tab == "legend":
+            self.query_one("#legend-text", TextArea).move_cursor(
                 (target, 0), select=False, center=True
             )
         else:

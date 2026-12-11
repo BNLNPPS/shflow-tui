@@ -207,7 +207,7 @@ async def run_def_lines() -> None:
     app = make_app()
     app.renderer.common_prefix = "/tmp"
     async with app.run_test(size=(120, 30)) as pilot:
-        from textual.widgets import Tree
+        from textual.widgets import TextArea, Tree
 
         tree = app.query_one("#tree", Tree)
         labels = [str(tn.label) for tn in app.tree_nodes()]
@@ -218,8 +218,9 @@ async def run_def_lines() -> None:
         # the def row sits directly under its call row
         index = next(i for i, l in enumerate(labels) if "[function]" in l)
         assert labels[index + 1].startswith("def "), labels[index:index + 2]
-        # the status bar explains the contracted prefixes until first used
-        assert "… = /tmp" in str(app.query_one("#status").content)
+        # the prefix note lives in the Legend tab, not the status line
+        assert "… = /tmp" not in str(app.query_one("#status").content)
+        assert "…  = /tmp" in app.query_one("#legend-text", TextArea).text
         # hovering a def row reports the definition location
         main_tn = tree.root.children[0]
         main_tn.expand()
@@ -289,16 +290,15 @@ async def run_source_tab() -> None:
         await pilot.press("4")
         await pilot.pause()
         assert app.active_tab() == "src", app.active_tab()
-        # right-click on a branch row opens its source WITHOUT toggling it
+        # right-click no longer opens source; use 'o' or a left click on file:line
         app.action_tab("flow")
         await pilot.pause()
         before = func_tn.is_expanded
         await pilot.click(Tree, offset=(6, 1), button=3)
         await pilot.pause()
-        assert app.active_tab() == "src", app.active_tab()
-        assert src.cursor_location == (2, 0), f"call site line 3: {src.cursor_location}"
+        assert app.active_tab() == "flow", "right-click must not open the source"
         assert func_tn.is_expanded == before, "right-click must not toggle the node"
-        # while a plain left click on the branch still toggles
+        # a plain left click on the branch still toggles
         app.action_tab("flow")
         await pilot.pause()
         await pilot.click(Tree, offset=(6, 1))
@@ -318,6 +318,23 @@ async def run_source_tab() -> None:
         assert app.active_tab() == "src", app.active_tab()
         assert src.cursor_location == (3, 0), f"hotspot line 4: {src.cursor_location}"
         assert src.tracked_line == 3
+        # a left click on a hotspot row opens its source at the same line
+        app.action_tab("hot")
+        await pilot.pause()
+        await pilot.click("#table", offset=(2, 1))  # row 1 (y=0 is the header)
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        assert src.cursor_location == (3, 0), src.cursor_location
+        assert src.tracked_line == 3
+        assert table.cursor_row == 0, "clicked hotspot row becomes the cursor"
+        # a click on a column header still sorts instead of opening source
+        app.action_tab("hot")
+        await pilot.pause()
+        await pilot.click("#table", offset=(2, 0))
+        await pilot.pause()
+        assert app.active_tab() == "hot", app.active_tab()
+        app.action_tab("src")
+        await pilot.pause()
 
         # ---- '/' searches the source lines; n/N walks the matches ----
         await pilot.press("slash")
@@ -511,6 +528,142 @@ async def run_search_indicators() -> None:
         assert "Esc clears" not in shown(), shown()
 
 
+async def run_shim_lines() -> None:
+    """The shim script is the code location of python invocations."""
+    import tempfile
+    from pathlib import Path
+
+    from shflow import Renderer, Snapshot, TraceData
+
+    # The real interpreter must live outside the snapshot dir: other records
+    # inside it are shflow bookkeeping and are filtered out of the ranking.
+    # The snapshot dir is named shflow.* (like mktemp /tmp/shflow.XXXX) and
+    # the shims live at <snapshot>/shims.
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as realtmp:
+        base = Path(tmp) / "shflow.TEST"
+        base.mkdir()
+        real = Path(realtmp) / "bin"
+        real.mkdir()
+        (real / "python").write_text("#!/bin/sh\n")
+        (real / "python").chmod(0o755)
+        shims = base / "shims"
+        shims.mkdir(parents=True)
+        (shims / "python").write_text("#!/bin/sh\nexit 0\n")
+        (base / "env.txt").write_text(f"PATH={real}\n")
+        (base / "shell").write_text("bash\n")
+        (base / "cwd").write_text(str(base) + "\n")
+        trace = base / "trace.log"
+        trace.write_text(
+            f"+1.0@1@{shims}/python:43:: exec env -u PYTHONHOME {real}/python -V\n"
+            f"+1.2@1@{shims}/python:7:: '[' -x {real}/python ']'\n"
+            f"+1.4@1@{base}/other.sh:2:: exec {shims}/python -tt script.py\n"
+        )
+        snap = Snapshot(str(base))
+        data = TraceData.load(trace, snap)
+        assert data is not None and len(data.records) == 3, data.records
+        # The shim script (with its line) is the location; the binary has none.
+        assert [(r.file, r.line) for r in data.records[:2]] == [
+            (f"{shims}/python", 43), (f"{shims}/python", 7),
+        ], data.records
+        # A shim path inside a command still names the real interpreter.
+        assert data.records[2].cmd == f"exec {real}/python -tt script.py", data.records[2].cmd
+        # Shim records are workflow, not bookkeeping: they stay ranked.
+        renderer = Renderer(color=False, root="/nonexistent")
+        renderer.total_time = 1.4
+        lines = renderer.hotspot_lines(data, 10)
+        assert any(f"{shims}/python:43" in line for line in lines), lines
+        assert any(f"{shims}/python:7" in line for line in lines), lines
+        assert data.hotspot_folded == 0, data.hotspot_folded
+    print("shim-lines test passed")
+
+
+async def run_legend_tab() -> None:
+    """The Legend tab holds both the prefix note and the tag legend."""
+    from textual.widgets import Static, TabPane, TextArea, TabbedContent
+
+    app = make_app()
+    app.renderer.common_prefix = "/tmp"
+    app.renderer.extra_prefixes = ["/var"]
+    async with app.run_test(size=(120, 30)) as pilot:
+        tabs = app.query_one("#tabs", TabbedContent)
+        assert [str(p._title) for p in tabs.query(TabPane)] == [
+            "1 Workflow", "2 Hotspots", "3 Output", "4 Source", "5 Legend",
+        ]
+        area = app.query_one("#legend-text", TextArea)
+        text = area.text
+        assert "Directory prefixes" in text and "Tags" in text, text[:200]
+        assert "…  = /tmp" in text and "…2 = /var" in text, text[:200]
+        assert "[function]" in text and "[substitution]" in text
+        # The status line is no longer the home of the prefix note.
+        assert "… = /tmp" not in str(app.query_one("#status", Static).content)
+        # `5` switches to the tab and focuses its read-only text area.
+        await pilot.press("5")
+        await pilot.pause()
+        assert app.query_one("#tabs", TabbedContent).active == "legend"
+        assert app.focused is area, app.focused
+        # Search works in the Legend tab, like in Output and Source.
+        await pilot.press("slash")
+        for ch in "shell builtin":
+            await pilot.press(ch)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.active_tab() == "legend"
+        assert app.matches == [next(i for i, l in enumerate(app.legend_lines) if "shell builtin" in l)], app.matches
+        assert area.selection.end[0] > 0, area.selection
+        await pilot.press("escape")
+        await pilot.pause()
+        # Copying without a selection takes the focused/selected line.
+        copied: list[str] = []
+        app.copy_to_clipboard = lambda value: copied.append(value)
+        await pilot.press("y")
+        await pilot.pause()
+        assert copied and "[builtin]" in copied[0], copied
+    print("legend-tab test passed")
+
+
+async def run_binary_hotspot() -> None:
+    """A hotspot row that names a binary must not open it as source."""
+    from textual.widgets import Static
+
+    script = "/tmp/shflow_tui_hot_text.sh"
+    binary = "/tmp/shflow_tui_hot_binary"
+    with open(script, "w") as handle:
+        handle.write("#!/usr/bin/env bash\necho one\necho two\n")
+    with open(binary, "wb") as handle:
+        handle.write(b"\x7fELF\x02\x01\x01\x00" + b"\x00" * 16 + b"garbage")
+    root = Node(kind="command", name="demo")
+    root.add(Node(kind="external", name="grep", args="x", file=script, line=2))
+    renderer = Renderer(color=True, root="/tmp")
+    app = ShflowApp(root=root, renderer=renderer,
+                    hotspots=[(0.9, 1, "python -V", binary, 0),
+                              (0.4, 1, "grep x", script, 2)],
+                    total_time=1.0, output=None)
+    async with app.run_test(size=(120, 30)) as pilot:
+        app.action_tab("hot")
+        await pilot.pause()
+        table = app.query_one("#table", SelectableTable)
+        assert table.row_count == 2
+        # Row 0 (slowest) is the binary: clicking selects it but opens nothing.
+        await pilot.click("#table", offset=(2, 1))
+        await pilot.pause()
+        assert app.active_tab() == "hot", "binary hotspot must not switch tabs"
+        assert table.cursor_row == 0, "click still selects the binary row"
+        assert "binary" in str(app.query_one("#status", Static).content)
+        # 'o' on the binary row behaves the same.
+        await pilot.press("o")
+        await pilot.pause()
+        assert app.active_tab() == "hot", app.active_tab()
+        assert app.source_file != binary, "the binary must not be loaded into the Source tab"
+        # A text row still opens its source at the right line.
+        table.move_cursor(row=1)
+        await pilot.pause()
+        await pilot.press("o")
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        assert app.source_file == script and app.source_line == 2, (app.source_file, app.source_line)
+    print("binary-hotspot test passed")
+
+
 if __name__ == "__main__":
     try:
         asyncio.run(run())
@@ -525,6 +678,9 @@ if __name__ == "__main__":
         print("footer-sync test passed")
         asyncio.run(run_search_indicators())
         print("search-indicators test passed")
+        asyncio.run(run_legend_tab())
+        asyncio.run(run_shim_lines())
+        asyncio.run(run_binary_hotspot())
     except AssertionError as exc:
         print("FAIL:", exc)
         sys.exit(1)
