@@ -59,9 +59,9 @@ fi
 export SHFLOW_HOME
 [ -d "$SHFLOW_HOME/.node/bin" ] && PATH="$SHFLOW_HOME/.node/bin:$PATH"
 
-# Minimum Python required by shflow.py (tree-sitter >= 0.24).
+# Minimum Python required by shflow.py (tree-sitter >= 0.24 needs 3.10+).
 SHFLOW_PY_MIN_MAJOR=3
-SHFLOW_PY_MIN_MINOR=9
+SHFLOW_PY_MIN_MINOR=10
 
 _shflow_check_python() {
     local py="$1" ver

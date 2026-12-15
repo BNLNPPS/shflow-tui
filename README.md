@@ -55,7 +55,7 @@ showVersions asetup  ⏱ 132ms 100%
 ## Requirements
 
 - Linux (AlmaLinux 9 is the tested platform) or macOS, with Bash 4+ or Zsh 5+
-- Python ≥ 3.9 (checked by `shflow` at start-up)
+- Python ≥ 3.10 (checked by `shflow` at start-up)
 - Node.js and npm for `bash-language-server` (installed locally by `Build-env.sh` if missing)
 - Python packages in [`requirements.txt`](requirements.txt): `tree-sitter`, `tree-sitter-bash`, `tree-sitter-zsh`, `textual`
 - Optional: `shuck-cli` (Zsh LSP)
@@ -78,7 +78,7 @@ Run the builder directly; do **not** source it:
 
 This creates:
 
-- `.venv/` — Python ≥ 3.9 virtual environment with the packages above (default version 3.11; it installs Python with `dnf` if no suitable one is found; `--install-python` instead installs a standalone Python locally in `.venv/.python` with `uv` and recreates `.venv` from it, even when another Python is available)
+- `.venv/` — Python ≥ 3.10 virtual environment with the packages above (default version 3.11; it installs Python with `dnf` if no suitable one is found; `--install-python` instead installs a standalone Python locally in `.venv/.python` with `uv` and recreates `.venv` from it, even when another Python is available). The symlinks between `.venv/bin` and `.venv/.python` (including uv's version alias) are relative, so a tree built with `--install-python` keeps working when it is moved to another path.
 - `.lsp/` — `bash-language-server`; if npm is not found, Node.js is downloaded to `.node/`
 
 `--slim` creates `.venv` with `--without-pip` and installs the packages with `uv pip`, so no pip is left in the venv; `*.dist-info` metadata is kept. Adding packages later needs `uv pip install --python .venv/bin/python <package>`. A plain rerun of `Build-env.sh` restores pip automatically; use `--force` to also drop `setuptools` from a previously non-slim venv.
@@ -105,7 +105,7 @@ shflow --tui showVersions Athena         # the interactive UI
 ```
 
 Source `shflow.sh` again after updating it. `shflow` checks that a usable
-Python (≥ 3.9) is found, in `.venv/bin/python` or `$SHFLOW_PYTHON` or `python3`,
+Python (≥ 3.10) is found, in `.venv/bin/python` or `$SHFLOW_PYTHON` or `python3`,
 and otherwise tells you to run `Build-env.sh`.
 
 ---

@@ -19,7 +19,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 HERE=$(pwd)
 
 PY_MIN_MAJOR=3
-PY_MIN_MINOR=9
+PY_MIN_MINOR=10
 PY_VERSION_ENV="${PY_INSTALL_VERSION:-}"
 PY_INSTALL_VERSION="${PY_VERSION_ENV:-3.11}"
 py_version_selected=0
@@ -136,7 +136,7 @@ find_python() {
         candidates+=("python$PY_INSTALL_VERSION")
         [ "$PY_INSTALL_VERSION" != "$PY_MAJOR_MINOR" ] && candidates+=("python$PY_MAJOR_MINOR")
     fi
-    candidates+=(python3.12 python3.11 python3.10 python3.9 python3)
+    candidates+=(python3.12 python3.11 python3.10 python3)
     for c in "${candidates[@]}"; do
         command -v "$c" >/dev/null 2>&1 || continue
         py_ok "$c" || continue
@@ -225,6 +225,57 @@ strip_pip() {
     rm -rf "$sp"/pip "$sp"/pip-*.dist-info .venv/bin/pip .venv/bin/pip3 .venv/bin/pip3.*
 }
 
+# venv writes .venv/bin/python* as absolute symlinks to the interpreter it was
+# created from, and uv writes an absolute version-alias symlink at the top of
+# .venv/.python (cpython-3.11-... -> cpython-3.11.15-...), which `uv python
+# find` returns and the venv's links go through.  Rewrite both as relative
+# links so the built tree keeps working when it is moved or copied elsewhere:
+#   .venv/bin/python3.11 -> ../.python/cpython-3.11-.../bin/python3.11
+#   .venv/.python/cpython-3.11-... -> cpython-3.11.15-...
+# (everything uv installs below that already uses relative links).
+# Links to interpreters outside the tree (system, dnf, pyenv) are left alone:
+# a relative path to them would only be valid at this exact location.
+relativize_local_python_links() {
+    local link target rel count=0
+    if [ -d .venv/bin ]; then
+        for link in .venv/bin/*; do
+            [ -L "$link" ] || continue
+            target=$(readlink "$link") || continue
+            case "$target" in
+                "$HERE"/.venv/.python/*) ;;
+                *) continue ;;
+            esac
+            rel="../.python/${target#"$HERE"/.venv/.python/}"
+            [ "$target" = "$rel" ] && continue
+            ln -sfn "$rel" "$link"
+            count=$((count + 1))
+        done
+    fi
+    # uv's version aliases sit next to the exact-version directories they
+    # name, so the relative form is the bare target name.
+    if [ -d .venv/.python ]; then
+        for link in .venv/.python/*; do
+            [ -L "$link" ] || continue
+            target=$(readlink "$link") || continue
+            case "$target" in
+                "$HERE"/.venv/.python/*) ;;
+                *) continue ;;
+            esac
+            rel=${target#"$HERE"/.venv/.python/}
+            case "$rel" in
+                */*) continue ;;   # not a sibling directory; leave it alone
+            esac
+            [ "$target" = "$rel" ] && continue
+            ln -sfn "$rel" "$link"
+            count=$((count + 1))
+        done
+    fi
+    if [ "$count" -gt 0 ]; then
+        info "rewrote $count symlink(s) to the local Python as relative paths"
+    fi
+    return 0
+}
+
 # ---- Python virtual environment ----
 if [ "$force" = 1 ]; then rm -rf .venv .lsp; fi
 
@@ -253,6 +304,9 @@ if [ -n "$PYBIN" ]; then
         "$PYBIN" -m venv .venv || die "venv creation failed with $PYBIN"
     fi
 fi
+
+# Also fixes a .venv built by an older script version on a rerun.
+relativize_local_python_links
 
 if [ "$slim" = 1 ]; then
     ensure_uv
