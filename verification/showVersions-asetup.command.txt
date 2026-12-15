@@ -1,8 +1,9 @@
 
 asetup versions;
- --> V03-01-25                     
- --> V03-01-29                     
- --> V03-01-31  previous           
- --> V03-01-33                     
- --> V03-01-34  default   testing  
+ --> V03-01-25            
+ --> V03-01-29            
+ --> V03-01-31  previous  
+ --> V03-01-33            
+ --> V03-01-34  default   
+ --> V03-01-36  testing   
 Type lsetup -a <version> "asetup ..." to use asetup

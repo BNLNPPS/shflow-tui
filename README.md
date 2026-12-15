@@ -42,8 +42,8 @@ showVersions asetup  ⏱ 132ms 100%
 | Arguments and locals | Function arguments are grouped under `arguments`; local assignments appear in place, at the line they ran |
 | Compact lines | `call` and `def` locations are on separate lines (CLI and TUI); a file name is dropped when it equals the previous one |
 | Self-explanatory tags | `[function]`, `[script]`, `[external]`, `[builtin]`, `[value]`, `[substitution]`, … with a legend at the end |
-| Python aware | Follows `python script.py`, `-m`, `-c` and Python shebangs with `ast`; with `--trace` unexecuted Python branches are pruned |
-| Polyglot scripts | Shell/Python scripts such as `athena.py` and `rucio-tui`: the shell header is shown, then the Python body it re-executes |
+| Python aware | Follows `python script.py`, `-m`, `-c` and Python shebangs with `ast`; the interpreter command is shown expanded at its call site with the script under it; with `--trace` unexecuted Python branches are pruned |
+| Polyglot scripts | Shell/Python scripts such as `athena.py` and `rucio-tui`: the shell header is shown, then the command that re-executes the file with Python (expanded, at its line), then the Python body |
 | Dynamic targets | With `--trace`, `runpy.run_path`/`runpy.run_module` calls (e.g. `athena.py` running the job options) are followed to the script the line trace saw starting at the call site |
 | Traced sources | `source \`which x\`` / `source $(cmd)` / `source $var` are resolved to the file the trace saw sourced (bash records commands expanded) |
 | TUI | `--tui`: tabs for Workflow, Hotspots, Output, Source and Legend; mouse click/scroll, selection by character, copy and search |
@@ -131,6 +131,16 @@ tags that appeared:
 Control-flow nodes (`if`, `elif`, `else`, `case`, loops, Python `try`/`except`)
 are named by their label and have no tag. `arguments` groups the function
 arguments (`$1`, `$@`, …).
+
+A `$( … )` in a command's arguments runs before the command itself (the shell
+expands the whole line first), so its `[substitution]` node is listed before
+the command. A `python script.py …` invocation is two nodes: the interpreter
+command — expanded from the trace, at the caller's line — and the script with
+its arguments at its own `file:1`; a polyglot's re-execution line
+(`"exec" "$python_path" -tt "$0" "$@"`) gets the same treatment inside the
+shell header. Alternatives that share one source line (`a || b`) are checked
+against the trace one by one, so with `--trace` only the ones that ran are
+shown; repeated assignments on one line show the last traced value once.
 
 `✔` marks a node confirmed by the trace, `·` one that was not reached
 (`--all`). A bare `:LINE` refers to the closest earlier printed file.

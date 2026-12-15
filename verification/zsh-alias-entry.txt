@@ -1,8 +1,8 @@
-shflow  ·  zsh 5.8  ·  LSP shuck 0.2.12  ·  trace on
+shflow  ·  zsh 5.8  ·  LSP shuck 0.2.13  ·  trace on
 
-shflow_asetup --version  ⏱ 5ms 100%
-    └─ shflow_asetup [alias] -> source /tmp/shflow-alias-target.sh.eRbry8
-        └─ shflow-alias-target.sh.eRbry8 [script]  /tmp/shflow-alias-target.sh.eRbry8:1 ✔
+shflow_asetup --version  ⏱ 3ms 100%
+    └─ shflow_asetup [alias] -> source /tmp/shflow-alias-target.sh.KFBLlQ
+        └─ shflow-alias-target.sh.KFBLlQ [script]  /tmp/shflow-alias-target.sh.KFBLlQ:1 ✔
             └─ shflow_alias_helper() [function]  call :3 ✔
                   def :2
 
@@ -12,6 +12,6 @@ legend
   [script]        script that was sourced or executed
   [alias]         shell alias
 
-hotspots (exclusive time per command)  ·  total 5ms
-       4ms   81%  echo helper-ran  /tmp/shflow-alias-target.sh.eRbry8:2
+hotspots (exclusive time per command)  ·  total 3ms
+       3ms   83%  echo helper-ran  /tmp/shflow-alias-target.sh.KFBLlQ:2
 

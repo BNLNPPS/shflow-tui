@@ -1,14 +1,14 @@
 shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
 
-lcgPkg julia  ⏱ 30ms 100%
+lcgPkg julia  ⏱ 78ms 100%
     └─ lcgPkg("julia") [function]  swConfig/asetup/setup-Linux.sh:21 ✔
         └─ if [ -e /cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/scripts/lcgPkg.sh ] ;  :23 ✔
             └─ lcgPkg.sh [script]  AtlasSetup/scripts/lcgPkg.sh:1 ✔
                 ├─ sft_top = /cvmfs/sft.cern.ch/lcg/releases [value]  :15 ✔
-                ├─ $() [substitution]  :16 ✔  ⏱ 1ms 4%
-                │   └─ uname -m [external]  :16 ✔  ⏱ 1ms 4%
+                ├─ $() [substitution]  :16 ✔
+                │   └─ uname -m [external]  :16 ✔
                 ├─ arch = x86_64 [value]  :16 ✔
-                └─ main("julia") [function]  call :838 ✔  ⏱ 26ms 87%
+                └─ main("julia") [function]  call :838 ✔  ⏱ 76ms 97%
                       def :528
                     ├─ opt = opt [value]  :534 ✔
                     ├─ show_deps = 0 [value]  :535 ✔
@@ -16,8 +16,8 @@ lcgPkg julia  ⏱ 30ms 100%
                     ├─ for var in BINARY_TAG CMTCONFIG  :564 ✔
                     │   └─ $() [substitution]  :565 ✔
                     │       └─ eval 'echo $BINARY_TAG' [builtin]  :565 ✔
-                    ├─ $() [substitution]  :592 ✔  ⏱ 1ms 5%
-                    │   └─ tr , ' ' [external]  :592 ✔  ⏱ 1ms 5%
+                    ├─ $() [substitution]  :592 ✔
+                    │   └─ tr , ' ' [external]  :592 ✔
                     ├─ tags = ( julia ) [value]  :592 ✔
                     ├─ for i in "julia"  :593 ✔
                     │   └─ case --  :594 ✔
@@ -35,15 +35,15 @@ lcgPkg julia  ⏱ 30ms 100%
                     │       └─ if [ -f /etc/os-release ] ;  :325 ✔
                     │           └─ os-release [script]  /etc/os-release:1 ✔
                     ├─ os = el9 [value]  AtlasSetup/scripts/lcgPkg.sh:741 ✔
-                    └─ if [ -n "julia" ] ;  :745 ✔  ⏱ 21ms 69%
-                        └─ if [[ ${#version} -eq 0 && -z ${lcg_release} ]] ;  :768 ✔  ⏱ 21ms 69%
-                            └─ list_versions("julia", "el9", "", "opt") [function]  call :769 ✔  ⏱ 21ms 69%
+                    └─ if [ -n "julia" ] ;  :745 ✔  ⏱ 72ms 92%
+                        └─ if [[ ${#version} -eq 0 && -z ${lcg_release} ]] ;  :768 ✔  ⏱ 72ms 92%
+                            └─ list_versions("julia", "el9", "", "opt") [function]  call :769 ✔  ⏱ 72ms 92%
                                   def :236
                                 ├─ arguments ✔
                                 │   ├─ packageName = julia [value]  :237 ✔
                                 │   ├─ os = el9 [value]  :238 ✔
                                 │   └─ opt = opt [value]  :240 ✔
-                                └─ else  :246 ✔  ⏱ 20ms 65%
+                                └─ else  :246 ✔  ⏱ 72ms 92%
                                     ├─ $() [substitution]  :247 ✔
                                     │   └─ get_platform_pattern("julia", "el9", "", "opt") [function]  call :247 ✔
                                     │         def :199
@@ -56,7 +56,7 @@ lcgPkg julia  ⏱ 30ms 100%
                                     ├─ find -L /cvmfs/sft.cern.ch/lcg/releases/julia -maxdepth 2 -mindepth 2 -type d -name 'x86_64-el9-*-opt' -printf '%h\n' [external]  :248 ✔
                                     ├─ awk -F/ '{print $(NF)}' [external]  :249 ✔
                                     ├─ sed 's/-[0-9a-f]\+$//' [external]  :249 ✔
-                                    └─ sort -u -V [external]  :249 ✔  ⏱ 19ms 64%
+                                    └─ sort -u -V [external]  :249 ✔  ⏱ 71ms 91%
 
 52 nodes  ·  0 dynamic  ·  0 unresolved
 legend
@@ -67,9 +67,6 @@ legend
   [value]         variable assignment (name = value) at the line it ran
   [substitution]  command substitution $( ... )
 
-hotspots (exclusive time per command)  ·  total 30ms
-      19ms   64%  sort -u -V  AtlasSetup/scripts/lcgPkg.sh:249
-       1ms    5%  tr , ' '  AtlasSetup/scripts/lcgPkg.sh:592
-       1ms    4%  arch=x86_64  AtlasSetup/scripts/lcgPkg.sh:16
-       1ms    4%  uname -m  AtlasSetup/scripts/lcgPkg.sh:16
+hotspots (exclusive time per command)  ·  total 78ms
+      71ms   91%  sort -u -V  AtlasSetup/scripts/lcgPkg.sh:249
 

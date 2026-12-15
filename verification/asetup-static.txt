@@ -22,22 +22,16 @@ asetup main,Athena,latest
             │       ├─ mywhich("python3") [function]  call :98
             │       │     def :50
             │       │   ├─ if \env which which >/dev/null 2>&1 ;  :60
-            │       │   │   └─ which("<dynamic>") [function]  call :62  [imported]
-            │       │   │       ├─ alias [builtin]  /home/yesw/work/ShellTool/shflow-by-OpenCode/<snapshot>:4
-            │       │   │       ├─ eval typeset -f [builtin]  :5
-            │       │   │       └─ /usr/bin/which --tty-only --read-alias --read-functions --show-tilde --show-dot $@ [external]  [which]  :5
-            │       │   ├─ if [ -n "5.1.8(1)-release" ] ;  AtlasSetup/scripts/asetup.sh:68
+            │       │   │   └─ which "$cmd" [external]  :62
+            │       │   ├─ if [ -n "5.1.8(1)-release" ] ;  :68
             │       │   │   └─ type -P "$cmd" [builtin]  :70
             │       │   └─ elif  :71
             │       │       └─ whence [unresolved]  command not found  :73
             │       └─ mywhich("python2") [function]  call :98
             │             def :50
             │           ├─ if \env which which >/dev/null 2>&1 ;  :60
-            │           │   └─ which("<dynamic>") [function]  call :62  [imported]
-            │           │       ├─ alias [builtin]  /home/yesw/work/ShellTool/shflow-by-OpenCode/<snapshot>:4
-            │           │       ├─ eval typeset -f [builtin]  :5
-            │           │       └─ /usr/bin/which --tty-only --read-alias --read-functions --show-tilde --show-dot $@ [external]  [which]  :5
-            │           ├─ if [ -n "5.1.8(1)-release" ] ;  AtlasSetup/scripts/asetup.sh:68
+            │           │   └─ which "$cmd" [external]  :62
+            │           ├─ if [ -n "5.1.8(1)-release" ] ;  :68
             │           │   └─ type -P "$cmd" [builtin]  :70
             │           └─ elif  :71
             │               └─ whence [unresolved]  command not found  :73
@@ -75,16 +69,16 @@ asetup main,Athena,latest
             ├─ if [ -n "${AtlasSetup:+x}" ] && [ -f "/cvmfs/atlas.cern.ch/repo/ATLASLocalRootBase/x86_64/AtlasSetup/V03-01-34/AtlasSetup/python/asetup.py" ] ;  :165
             │   ├─ $() [substitution]  :168
             │   │   ├─ mktemp "$tmpdir/asetup_XXXXXX.sh" [external]  :168
-            │   │   └─ mktemp "/home/yesw/work/ShellTool/shflow-by-OpenCode/asetup_XXXXXX.sh" [external]  :168
+            │   │   └─ mktemp "/home/yesw/work/ShellTool/shflow-tui/asetup_XXXXXX.sh" [external]  :168
             │   ├─ else  :176
             │   │   ├─ $python [dynamic]  runtime value  :184
-            │   │   ├─ "${python[@]}" [dynamic]  ${python[@]}  :185
-            │   │   └─ $() [substitution]  :185
-            │   │       └─ $() [substitution]  :185
-            │   │           └─ get_shellLevel() [function]  call :185
-            │   │                 def :120
-            │   │               └─ if [[ "$shellName" == "zsh" ]] ;  :125
-            │   │                   ... max depth ...
+            │   │   ├─ $() [substitution]  :185
+            │   │   │   └─ get_shellLevel() [function]  call :185
+            │   │   │         def :120
+            │   │   │       └─ if [[ "$shellName" == "zsh" ]] ;  :125
+            │   │   │           └─ else  :130
+            │   │   │               ... max depth ...
+            │   │   └─ "${python[@]}" [dynamic]  ${python[@]}  :185
             │   ├─ if [ -e "$asetup_shellfile" ] && [ "$asetup_ret" -eq 0 ] ;  :188
             │   │   └─ if [ -z "${asetup_sim}" ] ;  :192
             │   │       └─ if [ -s "${asetup_shellfile}" ] ;  :193
@@ -100,7 +94,7 @@ asetup main,Athena,latest
                 └─ else  :226
                     └─ unalias asetup [builtin]  :227
 
-147 nodes  ·  7 dynamic  ·  4 unresolved
+141 nodes  ·  7 dynamic  ·  4 unresolved  ·  truncated
 legend
   [function]      shell/Python function call (call site, then definition)
   [script]        script that was sourced or executed

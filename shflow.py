@@ -1228,6 +1228,33 @@ class TraceData:
         target = os.path.abspath(file)
         return bool(self.by_file_line.get((target, line)))
 
+    def records_for_command(
+        self, file: Optional[str], line: Optional[int], name: str
+    ) -> list["TraceRecord"]:
+        """Records at file:line whose command word is `name`.
+
+        Used to tell same-line alternatives (`a || b`, `a; b`, a one-line
+        `case`) apart: an occurrence beyond the runs the trace saw at that
+        line did not execute.  Bash traces every list element expanded, so
+        the count is exact; zsh records `a || b` and pipelines as one
+        whole-line command, so a single record can stand for several
+        occurrences (see `Analyzer._alternative_ran`).
+        """
+        if not file or not line:
+            return []
+        base = os.path.basename(normalize_command_name(name).strip("\"'"))
+        if not base or "$" in base or "`" in base:
+            return []
+        out: list[TraceRecord] = []
+        for record in self.by_file_line.get((os.path.abspath(file), line), []):
+            parts = record.cmd.split(None, 1)
+            first = normalize_command_name(parts[0]).strip("\"'") if parts else ""
+            if not first or "$" in first or "`" in first:
+                continue
+            if first == name or os.path.basename(first) == base:
+                out.append(record)
+        return out
+
     def command_at(self, file: Optional[str], line: Optional[int]) -> Optional[str]:
         if not file or not line:
             return None
@@ -1980,6 +2007,13 @@ def extract_calls(parsed: ParsedFile, root: Any) -> list[CallInfo]:
 
         if ntype == "command":
             name_node = node.child_by_field_name("name")
+            # The shell expands the whole command line before running the
+            # command, so a $(...)/<(...) in an argument runs first: walk the
+            # substitutions before the command itself.  The
+            # command_substitution branch adds the single '$()' label.
+            for child in node.named_children:
+                if child.type in ("command_substitution", "process_substitution"):
+                    walk(child, context, kind)
             if name_node is not None:
                 args = [
                     _node_text(child)
@@ -1997,9 +2031,6 @@ def extract_calls(parsed: ParsedFile, root: Any) -> list[CallInfo]:
                         file=parsed.path,
                     )
                 )
-            for child in node.named_children:
-                if child.type in ("command_substitution", "process_substitution"):
-                    walk(child, context + (_lab("$()", child),), kind)
             return
 
         for child in node.named_children:
@@ -2189,7 +2220,15 @@ class Analyzer:
             branch.add(leaf, "assign")
         node.add(branch, "branch")
 
-    def _executed_for(self, kind: str, name: str, file: Optional[str], line: Optional[int]) -> Optional[bool]:
+    def _executed_for(
+        self,
+        kind: str,
+        name: str,
+        file: Optional[str],
+        line: Optional[int],
+        occurrence: int = 0,
+        args: Optional[list[str]] = None,
+    ) -> Optional[bool]:
         if not self.trace:
             return None
         if kind == "function":
@@ -2198,13 +2237,83 @@ class Analyzer:
             return self.trace.has_file(file)
         if kind in ("external", "builtin", "alias", "dynamic", "unresolved"):
             result = self.trace.has_call_at(file, line)
-            # Zsh TRAPDEBUG records the call site, not the executed line, so
-            # line matching is unreliable there. Keep the static node instead of
-            # incorrectly pruning it.
+            if result and occurrence:
+                # A later alternative on the same source line (`a || b`,
+                # `a; b`, a one-line `case`): the line ran, but this
+                # occurrence only if the trace saw it (see
+                # _alternative_ran).  Name-matched records are positive
+                # evidence, so the answer also holds for zsh.
+                if not self._alternative_ran(name, file, line, occurrence, args or []):
+                    return False
             if result is False and self.snapshot.shell == "zsh":
+                # Zsh TRAPDEBUG records the call site, not the executed line,
+                # so line matching is unreliable there. Keep the static node
+                # instead of incorrectly pruning it.  (A False from
+                # _alternative_ran is name-matched evidence and stands.)
                 return None
             return result
         return None
+
+    def _alternative_ran(
+        self,
+        name: str,
+        file: Optional[str],
+        line: Optional[int],
+        occurrence: int,
+        args: list[str],
+    ) -> bool:
+        """Did occurrence #`occurrence` of `name` at file:line run?
+
+        The first occurrence keeps the line-based answer; later ones share
+        the line with it, so they are confirmed by the records of this very
+        command at the line.  Bash traces each list element, so `occurrence
+        < records` is exact.  Zsh records `a || b` and pipelines as one
+        whole-line command, so a record can also confirm an occurrence
+        through its argument words; without distinguishing words a surplus
+        occurrence did not run.
+        """
+        records = self.trace.records_for_command(file, line, name)
+        if not records:
+            # No record names this command here (wrapper word, dynamic name):
+            # the line-based answer is all the trace can say.
+            return True
+        if occurrence < len(records):
+            return True
+        words = self._alternative_words(args, file, line)
+        if words:
+            return any(
+                all(any(form in record.cmd for form in forms) for forms in words)
+                for record in records
+            )
+        return False
+
+    def _alternative_words(
+        self, args: list[str], file: Optional[str], line: Optional[int]
+    ) -> list[set[str]]:
+        """Argument words of a command occurrence, as written and expanded.
+
+        A word matches a traced command when either form appears in it:
+        bash records commands expanded, zsh records them as typed.
+        """
+        call_vars = self.trace.vars_at(file, line) if self.trace else {}
+        words: list[set[str]] = []
+        for arg in args:
+            text = arg.strip()
+            if not text or text.startswith("$("):
+                continue
+            for quote in ('"', "'"):
+                if len(text) >= 2 and text.startswith(quote) and text.endswith(quote):
+                    text = text[1:-1]
+                    break
+            if not text:
+                continue
+            forms = {text}
+            if "$" in text:
+                expanded = self._expand_impl(text, arrays=True, overlay=call_vars or None)
+                if expanded and "$" not in expanded and expanded != text:
+                    forms.add(expanded)
+            words.append(forms)
+        return words
 
     # -- environment --------------------------------------------------------
 
@@ -2409,6 +2518,7 @@ class Analyzer:
         context: tuple[str, ...],
         origin_file: Optional[str] = None,
         origin_line: Optional[int] = None,
+        occurrence: int = 0,
     ) -> Optional[Node]:
         name = normalize_command_name(name_raw)
         if not name or name in CONTROL_WORDS:
@@ -2439,6 +2549,7 @@ class Analyzer:
                     context,
                     origin_file,
                     origin_line,
+                    occurrence,
                 )
             return self.new_node("external", name, args=" ".join(args))
 
@@ -2506,7 +2617,7 @@ class Analyzer:
 
         if name in self.snapshot.aliases:
             value = self.snapshot.aliases[name]
-            executed = self._executed_for("alias", name, origin_file, origin_line)
+            executed = self._executed_for("alias", name, origin_file, origin_line, occurrence, args)
             if self.executed_only and executed is False:
                 return None
             node = self.new_node("alias", name, detail=value, source_expr=source_expr, executed=executed)
@@ -2537,7 +2648,7 @@ class Analyzer:
         if name in self.snapshot.builtins:
             if name in HIDDEN_BUILTINS and not self.show_builtins:
                 return None
-            executed = self._executed_for("builtin", name, origin_file, origin_line)
+            executed = self._executed_for("builtin", name, origin_file, origin_line, occurrence, args)
             if self.executed_only and executed is False:
                 return None
             return self.new_node(
@@ -2552,7 +2663,7 @@ class Analyzer:
 
         if "$" in expanded or "`" in expanded or expanded.startswith("$("):
             self.dynamic_count += 1
-            executed = self._executed_for("dynamic", name_raw, origin_file, origin_line)
+            executed = self._executed_for("dynamic", name_raw, origin_file, origin_line, occurrence, args)
             if self.executed_only and executed is False:
                 return None
             node = self.new_node(
@@ -2581,7 +2692,7 @@ class Analyzer:
                 if node is not None:
                     node.source_expr = source_expr
                 return node
-            executed = self._executed_for("external", expanded, origin_file, origin_line)
+            executed = self._executed_for("external", expanded, origin_file, origin_line, occurrence, args)
             if self.executed_only and executed is False:
                 return None
             if not self.follow_python:
@@ -2592,7 +2703,13 @@ class Analyzer:
                     expanded, args, actual_args, depth, stack, origin_file, origin_line, executed
                 )
                 if node is not None:
-                    node.source_expr = source_expr
+                    # `python -c` stays a single node at the call site, shown
+                    # with its raw source expression.  `python script.py` and
+                    # `-m` come back as the interpreter call with the script
+                    # as its child: the call node already shows the expanded
+                    # command at the call site, so the raw form is not needed.
+                    if node.kind != "external":
+                        node.source_expr = source_expr
                     return node
             elif is_python_script(path):
                 actual_args = self._actual_args(name, args, origin_file, origin_line)
@@ -2613,7 +2730,7 @@ class Analyzer:
                 executed=executed,
             )
 
-        executed = self._executed_for("unresolved", expanded, origin_file, origin_line)
+        executed = self._executed_for("unresolved", expanded, origin_file, origin_line, occurrence, args)
         if executed is False:
             return None
         if self.executed_only and executed is None:
@@ -2929,7 +3046,11 @@ class Analyzer:
             break
         if target is None:
             return None
-        rest = " ".join(tokens[index + 1 :]) if mode != "f" else " ".join(tokens[index:])
+        # In every mode `index` now points at the target itself (mode "f") or
+        # at the option introducing it ("-c", "-m"), so the argument text is
+        # what follows the target; the script's own path is its node location,
+        # not part of its arguments.
+        rest = " ".join(tokens[index + 1 :])
         if mode == "c":
             try:
                 tree = ast.parse(target)
@@ -2953,9 +3074,24 @@ class Analyzer:
                 path = self.snapshot.find_command(target) if "/" not in target else None
         if not path or not os.path.isfile(path):
             return None
-        return self.resolve_python_file(
-            path, rest, depth, stack, origin_file, origin_line, executed, via=name
+        child = self.resolve_python_file(
+            path, rest, depth + 1, stack, origin_file, origin_line, executed, via=name
         )
+        if child is None:
+            return None
+        # The interpreter call and the script it runs belong to two source
+        # files (the caller's line vs. the script's line 1): show the command
+        # as its own node at the call site, with the script under it.
+        node = self.new_node(
+            "external",
+            name,
+            args=" ".join(tokens),
+            file=origin_file,
+            line=origin_line,
+            executed=executed,
+        )
+        node.add(child, "call")
+        return node
 
     def resolve_python_file(
         self,
@@ -3558,6 +3694,34 @@ class Analyzer:
                 return " ".join(tokens[index + 1 :])
         return None
 
+    def _self_exec_words(self, call: CallInfo, actual: Optional[str]) -> list[str]:
+        """Words of the command that re-runs a polyglot file with Python
+        (`exec "$python_path" -tt "$0" "$@"`): the traced command -- expanded,
+        and with the PATH shim naming the real interpreter -- or the words as
+        written when there is no trace."""
+        if actual:
+            text = actual.split("|", 1)[0].strip().rstrip(";").strip()
+            try:
+                words = shlex.split(text)
+            except ValueError:
+                words = text.split()
+            if words:
+                return words
+        return [
+            re.sub(r"^([\"'])(.*)\1$", r"\2", token)
+            for token in [call.name] + list(call.args)
+        ]
+
+    def _self_exec_script_args(self, words: list[str], path: str) -> str:
+        """Arguments the re-executed script itself received, from the traced
+        words (`exec <python> -tt <script> args...`): the words after the
+        script path."""
+        base = os.path.basename(path)
+        for index, word in enumerate(words[1:], 1):
+            if word == path or os.path.basename(word) == base:
+                return " ".join(words[index + 1 :])
+        return ""
+
     def resolve_script(
         self,
         path: str,
@@ -3599,24 +3763,51 @@ class Analyzer:
         items: list[tuple[CallInfo, Optional[Node]]] = []
         arg_nodes: list[Node] = []
         polyglot = polyglot_shell_header(path) is not None
+        seen: dict[tuple[str, int, str], int] = {}
         for call in self.calls_for_script(parsed):
             if call.kind in ("assign", "arg"):
                 leaf = self._assign_node(call, node)
                 if leaf is not None:
-                    (arg_nodes if call.kind == "arg" else items).append(leaf if call.kind == "arg" else (call, leaf))
+                    if call.kind == "arg":
+                        arg_nodes.append(leaf)
+                    elif not self._assign_duplicate(items, leaf):
+                        items.append((call, leaf))
                 continue
             rest = self._self_python_args(call, parsed.text) if polyglot else None
             if rest is not None:
+                executed = self._executed_for("external", call.name, call.file, call.line)
+                if self.executed_only and executed is False:
+                    continue
+                # The re-execution command belongs to the header's line, the
+                # Python body to the file it re-runs: two nodes, like a
+                # `python script.py` invocation -- the command at its call
+                # site (expanded by the trace), the script under it.
+                actual = self.trace.command_at(call.file, call.line) if self.trace else None
+                words = self._self_exec_words(call, actual)
                 child = self.resolve_python_file(
-                    path, rest, depth + 1, stack + [key], call.file, call.line,
-                    self._executed_for("external", call.name, call.file, call.line),
+                    path,
+                    self._self_exec_script_args(words, path) or rest,
+                    depth + 2,
+                    stack + [key],
+                    call.file,
+                    call.line,
+                    executed,
                 )
                 if child is not None:
                     child.detail = "python, re-executed by the shell header"
                     if self._python_not_traced(path, child.executed):
                         child.detail += "; static only, all branches shown (Python not traced)"
-                    child.site_file, child.site_line = call.file, call.line
-                    items.append((call, child))
+                    site = self.new_node(
+                        "external",
+                        words[0],
+                        args=" ".join(words[1:]),
+                        file=call.file,
+                        line=call.line,
+                        executed=executed,
+                    )
+                    site.site_file, site.site_line = call.file, call.line
+                    site.add(child, "call")
+                    items.append((call, site))
                     continue
             child = self.resolve_command(
                 call.name,
@@ -3626,6 +3817,7 @@ class Analyzer:
                 call.context,
                 call.file,
                 call.line,
+                self._occurrence_of(seen, call),
             )
             if child is not None:
                 child.site_file, child.site_line = call.file, call.line
@@ -3633,6 +3825,39 @@ class Analyzer:
         self._attach_args(node, arg_nodes)
         self._attach_items(node, items)
         return node
+
+    def _occurrence_of(self, seen: dict[tuple[str, int, str], int], call: CallInfo) -> int:
+        """Index of `call` among the static calls of the same command at the
+        same source line (0 for the first).  Later alternatives of one line
+        (`a || b`) are confirmed against the trace one by one."""
+        if not call.file or not call.line:
+            return 0
+        key = (
+            call.file,
+            call.line,
+            os.path.basename(normalize_command_name(call.name).strip("\"'")),
+        )
+        index = seen.get(key, 0)
+        seen[key] = index + 1
+        return index
+
+    def _assign_duplicate(
+        self, items: list[tuple[CallInfo, Optional[Node]]], leaf: Node
+    ) -> bool:
+        """An identical value node is already collected: two assignments to
+        the same variable on one line (`x=$(a) || x=$(b)`) show the last
+        traced value, so the rows would be exact duplicates."""
+        for _call, child in items:
+            if child is None or child.kind != "assign":
+                continue
+            if (
+                child.name == leaf.name
+                and child.detail == leaf.detail
+                and child.file == leaf.file
+                and child.line == leaf.line
+            ):
+                return True
+        return False
 
     def _expand_alias(
         self,
@@ -3741,11 +3966,15 @@ class Analyzer:
 
         items: list[tuple[CallInfo, Optional[Node]]] = []
         arg_nodes: list[Node] = []
+        seen: dict[tuple[str, int, str], int] = {}
         for call in self.calls_for_function(info):
             if call.kind in ("assign", "arg"):
                 leaf = self._assign_node(call, node)
                 if leaf is not None:
-                    (arg_nodes if call.kind == "arg" else items).append(leaf if call.kind == "arg" else (call, leaf))
+                    if call.kind == "arg":
+                        arg_nodes.append(leaf)
+                    elif not self._assign_duplicate(items, leaf):
+                        items.append((call, leaf))
                 continue
             child = self.resolve_command(
                 call.name,
@@ -3755,6 +3984,7 @@ class Analyzer:
                 call.context,
                 call.file,
                 call.line,
+                self._occurrence_of(seen, call),
             )
             if child is not None:
                 child.site_file, child.site_line = call.file, call.line

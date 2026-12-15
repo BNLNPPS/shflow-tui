@@ -143,7 +143,10 @@ if command -v zsh >/dev/null 2>&1; then
         echo "ERROR: zsh asetup.py invocation is missing" >&2
         rc9=1
     fi
-    if ! grep -q "asetup.sh:185" verification/zsh-asetup-trace.txt; then
+    # The $(get_shellLevel) substitution runs before the python command at
+    # asetup.sh:185; the location is printed in full when the previous row
+    # named another file, elided to ':185' when it already named asetup.sh.
+    if ! grep -qE "substitution\]  (:185|[^ ]*asetup\.sh:185)" verification/zsh-asetup-trace.txt; then
         echo "ERROR: zsh asetup line 185 is missing" >&2
         rc9=1
     fi
