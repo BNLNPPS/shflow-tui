@@ -664,6 +664,100 @@ async def run_binary_hotspot() -> None:
     print("binary-hotspot test passed")
 
 
+async def run_gaudi_tree() -> None:
+    """[component] rows from the Gaudi auditors render, search and follow."""
+    from textual.widgets import Static, Tree
+
+    root = Node(kind="command", name="athena demo")
+    host = Node(kind="script", name="athena.py", file="/tmp/athena.py", detail="python")
+    root.add(host)
+    group = Node(kind="branch", name="gaudi runtime (auditors)")
+    host.add(group)
+    execute = Node(kind="branch", name="execute (10 events)")
+    group.add(execute)
+    master = Node(kind="component", name="AthMasterSeq.execute", count=10, executed=True)
+    master.time = 0.003
+    execute.add(master)
+    hello = Node(kind="component", name="HelloWorld.execute", count=10, executed=True)
+    hello.time = 0.0012
+    # linked to its Python configuration line (call site) and to the C++
+    # definition from the debug info (def row)
+    hello.call_file, hello.call_line = "/tmp/shflow_tui_cfg.py", 42
+    hello.file, hello.line = "/tmp/shflow_tui_cxx.cxx", 75
+    master.add(hello)
+    with open("/tmp/shflow_tui_cfg.py", "w") as handle:
+        handle.write("x = 0\n" * 50)
+    with open("/tmp/shflow_tui_cxx.cxx", "w") as handle:
+        handle.write("// c++\n" * 80)
+
+    renderer = Renderer(color=True, root="/tmp")
+    renderer.color = True
+    renderer.elide_files = False
+    renderer.total_time = 9.0
+    app = ShflowApp(root=root, renderer=renderer, hotspots=[], total_time=9.0,
+                    output=None, title="bash test", command="athena demo", expand_depth=4)
+    async with app.run_test(size=(120, 30)) as pilot:
+        tree = app.query_one("#tree", Tree)
+
+        def rows():
+            return [
+                (t.data.node, t.data.text.plain)
+                for t in app.tree_nodes()
+                if isinstance(t.data, Entry)
+            ]
+
+        labels = [plain for _node, plain in rows()]
+        assert any("HelloWorld.execute [component]" in plain for plain in labels), labels
+        assert any("×10" in plain for _node, plain in rows() if _node.name == "HelloWorld.execute")
+
+        # expand everything, then walk the cursor onto the component row:
+        # highlighting it must not crash the Source-tab follow
+        await pilot.press("x")
+        await pilot.pause()
+        hello_row = next(t for t in app.tree_nodes()
+                         if isinstance(t.data, Entry) and t.data.node.name == "HelloWorld.execute")
+        tree.move_cursor(hello_row)
+        await pilot.pause()
+        assert "component" in str(app.query_one("#status", Static).content)
+        # `o` opens the Python configuration line the component is linked to
+        await pilot.press("o")
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        assert app.source_file == "/tmp/shflow_tui_cfg.py" and app.source_line == 42, \
+            (app.source_file, app.source_line)
+        # the C++ definition has its own `def` row, and opens the source file
+        app.action_tab("flow")
+        await pilot.pause()
+        def_row = next(t for t in app.tree_nodes()
+                       if isinstance(t.data, Entry) and t.data.is_def
+                       and t.data.node.name == "HelloWorld.execute")
+        tree.move_cursor(def_row)
+        await pilot.press("o")
+        await pilot.pause()
+        assert app.active_tab() == "src", app.active_tab()
+        assert app.source_file == "/tmp/shflow_tui_cxx.cxx" and app.source_line == 75, \
+            (app.source_file, app.source_line)
+        # a component without a location (framework sequence): stays put
+        app.action_tab("flow")
+        await pilot.pause()
+        master_row = next(t for t in app.tree_nodes()
+                          if isinstance(t.data, Entry) and t.data.node.name == "AthMasterSeq.execute")
+        tree.move_cursor(master_row)
+        await pilot.press("o")
+        await pilot.pause()
+        assert app.active_tab() == "flow", app.active_tab()
+        assert "no source location" in str(app.query_one("#status", Static).content)
+        # search reaches component rows too
+        await pilot.press("escape")
+        await pilot.press("slash")
+        for ch in "HelloWorld":
+            await pilot.press(ch)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert len(app.matches) >= 1, app.matches
+    print("gaudi-tree test passed")
+
+
 if __name__ == "__main__":
     try:
         asyncio.run(run())
@@ -681,6 +775,7 @@ if __name__ == "__main__":
         asyncio.run(run_legend_tab())
         asyncio.run(run_shim_lines())
         asyncio.run(run_binary_hotspot())
+        asyncio.run(run_gaudi_tree())
     except AssertionError as exc:
         print("FAIL:", exc)
         sys.exit(1)

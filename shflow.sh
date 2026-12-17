@@ -14,6 +14,14 @@
 #   --no-lsp             disable the LSP and use AST-only analysis
 #   --show-builtins      include echo, printf, local, etc.
 #   --no-python          do not follow Python commands/scripts
+#   --no-gaudi           do not add the Gaudi/Athena C++ component workflow
+#                        parsed from auditor messages (needs --trace)
+#   --gaudi-auditors     with --trace, run athena jobs with the Gaudi
+#                        auditors enabled, so the C++ workflow is captured
+#                        without editing the job options (adds monitoring
+#                        output to the traced job)
+#   --no-cpp             do not look up C++ definition locations from the
+#                        release debug info (component `def` rows)
 #   --no-assignments     hide captured variable/argument values
 #   --no-timing         hide per-node wall-clock times and the hotspot summary
 #   --min-time SEC       hide node times below SEC seconds (default: 0.001)
@@ -44,13 +52,18 @@
 #   SHFLOW_PYTRACE_INCLUDE  colon-separated files/directories to line-trace
 #                        even under skipped prefixes (e.g. venv
 #                        site-packages)
+#   SHFLOW_NO_GAUDI=1    same as --no-gaudi
+#   SHFLOW_GAUDI_AUDITORS=1   same as --gaudi-auditors
+#   SHFLOW_CPP_SRC       athena checkout(s) to open C++ definitions from
+#                        (colon-separated)
+#   SHFLOW_NO_CPP=1      same as --no-cpp
 #
 # The shell function must run in the current shell: a child process cannot see
 # non-exported functions, aliases, or variables. Aliases are fully supported:
 # an alias entry command is re-parsed before execution (aliases expand at
 # parse time, never from "$@"), and the analysis expands alias bodies.
 
-SHFLOW_VERSION=20261217-r01
+SHFLOW_VERSION=20261217-r02
 
 if [ -n "${BASH_SOURCE:-}" ]; then
     SHFLOW_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -159,10 +172,12 @@ _shflow_snapshot_zsh() {
 _shflow_pyrun() {
     # Run `python script.py ...` through shflow_pytrace.py so executed Python
     # lines are recorded (also `-m module`); other invocations (-c, no script)
-    # run unchanged.
+    # run unchanged.  With --gaudi-auditors, athena scripts additionally run
+    # through shflow_gaudiinject.py so their C++ workflow is reported.
     local interp="$1"
     shift
     local -a orig flags
+    local inject=""
     orig=("$@")
     flags=()
     while [ $# -gt 0 ]; do
@@ -176,7 +191,12 @@ _shflow_pyrun() {
     if [ $# -gt 1 ] && [ "$1" = "-m" ] && [ -n "$SHFLOW_PYTRACE_FILE" ]; then
         env -u PYTHONHOME "$interp" ${flags[@]+"${flags[@]}"} "$SHFLOW_HOME/shflow_pytrace.py" "$@"
     elif [ $# -gt 0 ] && [ "$1" != "-c" ] && [ "$1" != "-m" ] && [ -f "$1" ] && [ -n "$SHFLOW_PYTRACE_FILE" ]; then
-        env -u PYTHONHOME "$interp" ${flags[@]+"${flags[@]}"} "$SHFLOW_HOME/shflow_pytrace.py" "$@"
+        if [ -n "$SHFLOW_GAUDI_AUDITORS" ]; then
+            case "${1##*/}" in
+                athena*) inject="$SHFLOW_HOME/shflow_gaudiinject.py" ;;
+            esac
+        fi
+        env -u PYTHONHOME "$interp" ${flags[@]+"${flags[@]}"} "$SHFLOW_HOME/shflow_pytrace.py" ${inject:+"$inject"} "$@"
     else
         env -u PYTHONHOME "$interp" ${orig[@]+"${orig[@]}"}
     fi
@@ -217,6 +237,7 @@ if [ -n "$SHFLOW_PYTRACE_FILE" ]; then
                 # _shflow_pyrun already routes through shflow_pytrace.py;
                 # wrapping again would trace the tracer itself.
                 "$SHFLOW_HOME/shflow_pytrace.py") ;;
+                "$SHFLOW_HOME/shflow_gaudiinject.py") ;;
                 *) [ -f "$a" ] && traced=1 ;;
             esac
             break
@@ -230,7 +251,16 @@ if [ $traced = 1 ]; then
     while [ $i -lt $n ]; do
         flags="$flags $1"; shift; i=$((i + 1))
     done
-    exec env -u PYTHONHOME "$real" $flags "$SHFLOW_HOME/shflow_pytrace.py" "$@"
+    # --gaudi-auditors: athena scripts run through shflow_gaudiinject.py
+    # (inside the pytrace wrapper) so their C++ workflow is reported.
+    inject=
+    if [ -n "$SHFLOW_GAUDI_AUDITORS" ]; then
+        case "${1##*/}" in
+            shflow_gaudiinject.py) ;;
+            athena*) inject="$SHFLOW_HOME/shflow_gaudiinject.py" ;;
+        esac
+    fi
+    exec env -u PYTHONHOME "$real" $flags "$SHFLOW_HOME/shflow_pytrace.py" ${inject:+"$inject"} "$@"
 fi
 exec env -u PYTHONHOME "$real" "$@"
 EOF
@@ -245,6 +275,9 @@ EOF
 _shflow_pywrap() {
     export SHFLOW_PYTRACE_FILE="$1/pytrace.log"
     export SHFLOW_HOME
+    # --gaudi-auditors (a local of shflow(), visible through the trace
+    # subshell): the python shims wrap athena with shflow_gaudiinject.py.
+    [ "${gaudi_auditors:-0}" = "1" ] && export SHFLOW_GAUDI_AUDITORS=1
     : > "$SHFLOW_PYTRACE_FILE"
     _shflow_pyshims "$1"
     python() { _shflow_pyrun python "$@"; }
@@ -457,6 +490,7 @@ shflow() {
     local show_builtins=0
     local no_assignments=0
     local no_python=0
+    local gaudi_auditors=0
     local no_timing=0
     local min_time=0.001
     local hotspots=8
@@ -467,6 +501,7 @@ shflow() {
 
     if [ "${SHFLOW_TRACE:-0}" = "1" ]; then trace=1; fi
     if [ "${SHFLOW_KEEP:-0}" = "1" ]; then keep=1; fi
+    if [ "${SHFLOW_GAUDI_AUDITORS:-0}" = "1" ]; then gaudi_auditors=1; fi
 
     while [ $# -gt 0 ]; do
         case "$1" in
@@ -487,6 +522,7 @@ shflow() {
             --no-lsp) no_lsp=1; shift ;;
             --show-builtins) show_builtins=1; shift ;;
             --no-python) no_python=1; shift ;;
+            --gaudi-auditors) gaudi_auditors=1; shift ;;
             --no-assignments) no_assignments=1; shift ;;
             --no-timing) no_timing=1; shift ;;
             --min-time) min_time="$2"; shift 2 ;;
@@ -497,7 +533,7 @@ shflow() {
             --lsp-server) lsp_server="$2"; shift 2 ;;
             --) shift; break ;;
             -h|--help)
-                sed -n '2,48p' "$SHFLOW_HOME/shflow.sh" 2>/dev/null || true
+                sed -n '2,64p' "$SHFLOW_HOME/shflow.sh" 2>/dev/null || true
                 return 0
                 ;;
             -*)
@@ -513,6 +549,11 @@ shflow() {
     if [ $# -eq 0 ]; then
         printf 'Usage: shflow [options] <command> [args...]\n' >&2
         return 2
+    fi
+
+    if [ "$gaudi_auditors" = "1" ] && [ "$trace" != "1" ]; then
+        printf 'shflow: --gaudi-auditors needs --trace (or --tui); ignored\n' >&2
+        gaudi_auditors=0
     fi
 
     local py="$SHFLOW_HOME/.venv/bin/python"

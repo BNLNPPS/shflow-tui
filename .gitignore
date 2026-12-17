@@ -1,0 +1,6 @@
+.venv/
+.lsp/
+__pycache__/
+*.pyc
+verification/*.err
+*~

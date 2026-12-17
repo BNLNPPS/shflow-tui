@@ -2821,9 +2821,9 @@ class Analyzer:
             path = os.path.abspath(name)
             if path == caller:
                 continue
-            if os.path.basename(path) == "shflow_pytrace.py":
-                # shflow's own tracer (a double wrap would trace it); never
-                # attach it as a workflow target.
+            if os.path.basename(path) in ("shflow_pytrace.py", "shflow_gaudiinject.py"):
+                # shflow's own wrappers (a double wrap would trace them); never
+                # attach them as a workflow target.
                 continue
             return path if os.path.isfile(path) else None
         return None
@@ -3023,8 +3023,12 @@ class Analyzer:
             self._expand_impl(t, arrays=True, overlay=call_vars or None) if "$" in t else t
             for t in tokens
         ]
-        # The trace wrapper runs scripts through shflow_pytrace.py; look past it.
-        tokens = [t for t in tokens if os.path.basename(t) != "shflow_pytrace.py"]
+        # The trace wrapper runs scripts through shflow_pytrace.py (and,
+        # with --gaudi-auditors, shflow_gaudiinject.py); look past both.
+        tokens = [
+            t for t in tokens
+            if os.path.basename(t) not in ("shflow_pytrace.py", "shflow_gaudiinject.py")
+        ]
         index = 0
         target: Optional[str] = None
         mode = ""
@@ -4099,19 +4103,530 @@ class Analyzer:
 
 
 # ---------------------------------------------------------------------------
+# Gaudi/Athena auditors: the C++ component workflow, without recompiling
+# ---------------------------------------------------------------------------
+
+# Phases Gaudi auditors report, in framework order.
+GAUDI_PHASES = ("Initialize", "ReInitialize", "Start", "Execute", "Stop", "ReStart", "Finalize")
+
+# NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+GAUDI_AUDITOR_STEP = re.compile(
+    r"^NameAuditor\s+(?:INFO|DEBUG|WARNING)\s+"
+    r"(?P<enter>About to Enter|Just Exited)\s+(?P<component>\S+)"
+    r"\s+with auditor trigger\s+(?P<phase>\S+)\s*$"
+)
+
+# HelloWorld:Execute                                   INFO Time User   : Tot= 0.56 [ms] Ave/Min/Max=   0.056(+-   0.148)/       0/   0.497 [ms] #= 10
+# HelloWorld:Start                                     INFO TimeElapsed: Tot=    4 [us]  #=  1
+GAUDI_CHRONO_ROW = re.compile(
+    r"^(?P<name>\S+)\s+(?:INFO|DEBUG|WARNING)\s+"
+    r"(?P<kind>TimeElapsed|Time User)\s*:\s*Tot=\s*(?P<total>\d+(?:\.\d+)?)\s*\[(?P<unit>us|ms|s)\]"
+    r"(?:\s+Ave/Min/Max=[^#]*)?\s*#=\s*(?P<count>\d+)\s*$"
+)
+
+GAUDI_UNIT_SECONDS = {"us": 1e-6, "ms": 1e-3, "s": 1.0}
+
+# A creation call in a configuration file: the CamelCase factory takes the
+# instance name as its first argument -- CompFactory.HelloAlg("HelloWorld", …),
+# AthSequencer('AthMasterSeq', …).  Lowercase helpers do not qualify.
+GAUDI_CREATION_CALL = re.compile(r"(?P<factory>[A-Z][\w.]*)\(\s*['\"](?P<name>[\w.]+)['\"]\s*[,)]")
+
+# Any Gaudi application prints this, auditors or not.
+GAUDI_RAN = re.compile(r"Welcome to ApplicationMgr|Application Manager \w+ successfully")
+
+
+@dataclass
+class GaudiStep:
+    """One NameAuditor message: a component entering or leaving a phase."""
+
+    component: str
+    phase: str
+    enter: bool  # True: "About to Enter", False: "Just Exited"
+
+
+@dataclass
+class GaudiChrono:
+    """One chrono of the ChronoStatSvc exit report: a component's time in a phase."""
+
+    component: str
+    phase: str
+    seconds: Optional[float] = None  # wall clock, when TimeElapsed was printed
+    user_seconds: Optional[float] = None
+    count: int = 0
+
+
+@dataclass
+class GaudiRun:
+    steps: list[GaudiStep] = field(default_factory=list)
+    chronos: dict[tuple[str, str], GaudiChrono] = field(default_factory=dict)
+    events: int = 0  # execute rounds, i.e. events processed
+
+
+def _gaudi_steps_from_log(text: str) -> list[GaudiStep]:
+    steps: list[GaudiStep] = []
+    for line in text.splitlines():
+        match = GAUDI_AUDITOR_STEP.match(line)
+        if match:
+            steps.append(
+                GaudiStep(
+                    component=match.group("component"),
+                    phase=match.group("phase"),
+                    enter=match.group("enter") == "About to Enter",
+                )
+            )
+    return steps
+
+
+def _gaudi_chronos_from_log(text: str) -> dict[tuple[str, str], GaudiChrono]:
+    chronos: dict[tuple[str, str], GaudiChrono] = {}
+    for line in text.splitlines():
+        match = GAUDI_CHRONO_ROW.match(line)
+        if not match:
+            continue
+        component, _, phase = match.group("name").rpartition(":")
+        if not component or not phase:  # whole-run chronos carry no :phase
+            continue
+        seconds = float(match.group("total")) * GAUDI_UNIT_SECONDS[match.group("unit")]
+        chrono = chronos.setdefault(
+            (component, phase),
+            GaudiChrono(component, phase, count=int(match.group("count"))),
+        )
+        if match.group("kind") == "TimeElapsed":
+            chrono.seconds = seconds
+        else:
+            chrono.user_seconds = seconds
+    return chronos
+
+
+def parse_gaudi_output(text: str) -> Optional[GaudiRun]:
+    """The Gaudi runtime from auditor messages in the captured output.
+
+    NameAuditor's `About to Enter` / `Just Exited` lines give the component
+    workflow with its nesting; ChronoAuditor's ChronoStatSvc report gives the
+    times.  None when no auditor reported anything.
+    """
+    run = GaudiRun()
+    run.steps = _gaudi_steps_from_log(text)
+    run.chronos = _gaudi_chronos_from_log(text)
+    if not run.steps and not run.chronos:
+        return None
+    depth = 0
+    for step in run.steps:
+        if step.phase != "Execute":
+            continue
+        if step.enter:
+            if depth == 0:
+                run.events += 1
+            depth += 1
+        elif depth:
+            depth -= 1
+    return run
+
+
+def _gaudi_phase_forest(steps: list[GaudiStep]) -> list[tuple[GaudiStep, list]]:
+    """Nest a phase's steps: one (step, children) tree per top-level entry.
+
+    Exits without a matching enter (the first component's `before` hook fired
+    before NameAuditor existed) are dropped; an exit also closes anything
+    still open above it.
+    """
+    forest: list[tuple[GaudiStep, list]] = []
+    stack: list[tuple[GaudiStep, list]] = []
+    for step in steps:
+        if step.enter:
+            children: list[tuple[GaudiStep, list]] = []
+            node = (step, children)
+            if stack:
+                stack[-1][1].append(node)
+            else:
+                forest.append(node)
+            stack.append(node)
+        else:
+            for index in range(len(stack) - 1, -1, -1):
+                if stack[index][0].component == step.component:
+                    del stack[index:]
+                    break
+    return forest
+
+
+def _gaudi_merge(trees: list[tuple[GaudiStep, list]]) -> dict[tuple[str, str], dict[str, Any]]:
+    """Fold the rounds of a phase (one per event) into counted nodes.
+
+    At every level, occurrences of the same component become one node holding
+    the number of occurrences and the recursively merged children, ordered by
+    first appearance.
+    """
+    merged: dict[tuple[str, str], dict[str, Any]] = {}
+    for step, subtree in trees:
+        key = (step.component, step.phase)
+        node = merged.get(key)
+        if node is None:
+            node = merged[key] = {
+                "component": step.component,
+                "phase": step.phase,
+                "count": 0,
+                "children": {},
+            }
+        node["count"] += 1
+        _gaudi_combine(node["children"], _gaudi_merge(subtree))
+    return merged
+
+
+def _gaudi_combine(
+    target: dict[tuple[str, str], dict[str, Any]], more: dict[tuple[str, str], dict[str, Any]]
+) -> None:
+    for key, node in more.items():
+        if key in target:
+            existing = target[key]
+            existing["count"] += node["count"]
+            _gaudi_combine(existing["children"], node["children"])
+        else:
+            target[key] = node
+
+
+def _gaudi_node_from(component: str, phase: str, item: dict[str, Any], run: GaudiRun) -> Node:
+    node = Node(
+        kind="component",
+        name=f"{component}.{phase.lower()}",
+        executed=True,
+        count=item["count"],
+    )
+    chrono = run.chronos.get((component, phase))
+    if chrono is not None:
+        node.time = chrono.seconds if chrono.seconds is not None else chrono.user_seconds
+        node.count = chrono.count  # #= of the chrono: the calls the time covers
+    for child in item["children"].values():
+        node.add(_gaudi_node_from(child["component"], child["phase"], child, run))
+    return node
+
+
+def build_gaudi_nodes(run: GaudiRun) -> Node:
+    """The Gaudi runtime as a node tree: phase blocks in framework order, each
+    holding the audited components nested as the auditor saw them."""
+    by_phase: dict[str, list[GaudiStep]] = {}
+    for step in run.steps:
+        by_phase.setdefault(step.phase, []).append(step)
+    order = {phase: index for index, phase in enumerate(GAUDI_PHASES)}
+    phases = sorted(by_phase, key=lambda p: (order.get(p, len(order)), p))
+    group = Node(kind="branch", name="gaudi runtime (auditors)", executed=True)
+    if run.steps:
+        for phase in phases:
+            merged = _gaudi_merge(_gaudi_phase_forest(by_phase[phase]))
+            label = phase.lower()
+            if phase == "Execute" and run.events > 1:
+                label = f"execute ({run.events} events)"
+            block = Node(kind="branch", name=label, executed=True)
+            for item in merged.values():
+                block.add(_gaudi_node_from(item["component"], item["phase"], item, run))
+            group.add(block, "branch")
+    else:
+        # No NameAuditor lines (not enabled or silent): the ChronoStatSvc
+        # report alone still names every component and phase, with times.
+        ranked = sorted(run.chronos.items(), key=lambda kv: (-kv[1].count, kv[0]))
+        for (component, phase), chrono in ranked:
+            group.add(_gaudi_node_from(component, phase, {"count": chrono.count, "children": {}}, run))
+    return group
+
+
+def find_gaudi_host(root: Node) -> Node:
+    """The node the Gaudi runtime belongs under: the athena (or other Gaudi
+    application) python script if it was followed, else the command root."""
+    fallback: Optional[Node] = None
+    for node in iter_nodes(root):
+        if node.kind == "script" and node.detail.startswith("python"):
+            base = os.path.basename(node.file or node.name).lower()
+            if "athena" in base or "gaudirun" in base:
+                return node
+            if fallback is None:
+                fallback = node
+    return fallback if fallback is not None else root
+
+
+# -- C++ definitions from the release debug info ---------------------------
+
+# Python configurable aliases whose C++ component type has another name.
+GAUDI_TYPE_ALIASES = {"AthSequencer": "AthenaSequencer"}
+
+_gaudi_cpp_cache: dict[str, Any] = {}
+
+
+def _gaudi_component_types(lib_dirs: list[str]) -> dict[str, str]:
+    """Component type -> library file, from the release's *.components
+    registries (`v2::libAthExHelloWorld.so:HelloAlg`)."""
+    if "types" not in _gaudi_cpp_cache:
+        index: dict[str, str] = {}
+        for directory in lib_dirs:
+            try:
+                names = glob.glob(os.path.join(directory, "*.components"))
+            except OSError:
+                continue
+            for name in names:
+                try:
+                    rows = read_text(Path(name)).splitlines()
+                except OSError:
+                    continue
+                for row in rows:
+                    library, _, ctype = row.rpartition(":")
+                    if library and ctype:
+                        index.setdefault(ctype.strip(), library.rpartition("::")[2].strip())
+        _gaudi_cpp_cache["types"] = index
+    return _gaudi_cpp_cache["types"]
+
+
+def _gaudi_find_library(basename: str, lib_dirs: list[str]) -> Optional[str]:
+    key = f"lib:{basename}"
+    if key not in _gaudi_cpp_cache:
+        found: Optional[str] = None
+        for directory in lib_dirs:
+            candidate = os.path.join(directory, basename)
+            if os.path.isfile(candidate):
+                found = candidate
+                break
+        _gaudi_cpp_cache[key] = found
+    return _gaudi_cpp_cache[key]
+
+
+def _gaudi_lib_symbols(library_path: str) -> list[tuple[str, str]]:
+    """(demangled name, address) of the library's exported text symbols."""
+    cache = _gaudi_cpp_cache.setdefault("symbols", {})
+    if library_path not in cache:
+        try:
+            out = subprocess.run(
+                ["nm", "-D", "-C", "--defined-only", library_path],
+                capture_output=True, text=True, timeout=120, check=True,
+            ).stdout
+        except Exception:
+            out = ""
+        pairs: list[tuple[str, str]] = []
+        for row in out.splitlines():
+            parts = row.split(None, 2)
+            if len(parts) == 3 and parts[1] in ("T", "W"):
+                pairs.append((parts[2], parts[0]))
+        cache[library_path] = pairs
+    return cache[library_path]
+
+
+def gaudi_cpp_def(library_path: str, ctype: str, method: str) -> Optional[tuple[str, int, str]]:
+    """The (file, line, function) where `ctype::method` is defined, from the
+    debug info of a `dbg` build.  None when the symbol or its line is not
+    there (opt builds, stripped or externals libraries)."""
+    prefix = f"{ctype}::{method}("
+    for name, address in _gaudi_lib_symbols(library_path):
+        if name.startswith(prefix) and "thunk" not in name:
+            return gaudi_addr2line(library_path, address)
+    return None
+
+
+def gaudi_addr2line(library_path: str, address: str) -> Optional[tuple[str, int, str]]:
+    try:
+        lines = subprocess.run(
+            ["addr2line", "-e", library_path, "-C", "-f", address],
+            capture_output=True, text=True, timeout=120, check=True,
+        ).stdout.splitlines()
+    except Exception:
+        return None
+    if len(lines) < 2:
+        return None
+    path, _, line = lines[1].rpartition(":")
+    if path and line.isdigit() and int(line) > 0:
+        return (path, int(line), lines[0])
+    return None
+
+
+def gaudi_cpp_path(build_path: str, roots: list[str]) -> str:
+    """The definition path to show and open: relative to the project source
+    when recognizable, resolved against a local checkout (SHFLOW_CPP_SRC)
+    when one has the file."""
+    relative = build_path
+    for marker in ("/athena/", "/Gaudi/"):
+        if marker in build_path:
+            relative = build_path.split(marker, 1)[1]
+            break
+    for root in roots:
+        candidate = os.path.join(root, relative)
+        if os.path.isfile(candidate):
+            return candidate
+    return relative
+
+
+def link_gaudi_sources(
+    host: Node,
+    group: Node,
+    lib_dirs: list[str] = (),
+    cpp_roots: list[str] = (),
+) -> int:
+    """Point [component] nodes at the Python line that created them and at the
+    C++ method the step runs.
+
+    The Python link (`cfg file:line`, the node's call site) comes from the
+    configuration: a creation call found in the traced python files
+    (`CompFactory.HelloAlg("HelloWorld", …)`, `AthSequencer('AthMasterSeq', …)`)
+    — which also gives the component *type* — or, failing that, the tree
+    matches: a creation-context literal in a node's call text, then the
+    enclosing `<Name>Cfg(flags)` function at a CamelCase boundary.  A mention
+    alone does not qualify: `findSubSequence(self._sequence, 'AthAlgSeq')`
+    names `AthAlgSeq` but consumes it.
+
+    The C++ definition (the node's `def` location, rendered like a function
+    `def` row) comes from the release debug info when the type resolves —
+    through the creation call, or because the instance *is* a known component
+    type (`CoreDumpSvc`): the `*.components` registry names the library, and
+    `nm` + `addr2line` read `Type::method`'s file:line from the `dbg` DWARF.
+    `cpp_roots` (SHFLOW_CPP_SRC) resolves it against a local checkout.
+
+    Returns how many component nodes got a Python location; misses stay
+    unlocated (the release ships no C++ sources to open without a checkout).
+    """
+    candidates = [node for node in iter_nodes(host) if node.file or node.call_file]
+
+    def text_of(node: Node) -> str:
+        # function nodes keep their call arguments in `args`; the label shows
+        # name(args), and the creation literals live in the arguments.
+        if node.kind == "function" and node.args:
+            return f"{node.name}({node.args})"
+        if node.kind == "assign" and node.detail:
+            return f"{node.name} = {node.detail}"
+        return node.name
+
+    candidates = [(node, text_of(node)) for node in candidates]
+
+    def location_of(node: Node) -> tuple[str, int]:
+        return (node.call_file or node.file, node.call_line or node.line)
+
+    # creation calls in the traced configuration files: instance -> (type, file, line)
+    created_by: dict[str, tuple[str, str, int]] = {}
+    seen_files: set[str] = set()
+    for node, _text in candidates:
+        for path in (node.file, node.call_file):
+            if path and path not in seen_files and os.path.isfile(path):
+                seen_files.add(path)
+    for path in seen_files:
+        for ctype, instance, line in _gaudi_scan_creations(path):
+            created_by.setdefault(instance, (ctype, path, line))
+
+    # A registration call on the accumulator: creation context.
+    registration = re.compile(r"ComponentAccumulator\.(add|setPrivateTools|getPrimaryAndMerge|popToolsAndMerge)")
+
+    def find(key: str) -> Optional[tuple[tuple[str, int], Optional[str]]]:
+        """(location, component type or None) for a tree match."""
+        escaped = re.escape(key)
+        # 1. the creation site: the name as a string literal in a factory or
+        #    registration call, or as the first argument of any call
+        first_arg = re.compile(rf"\(\s*['\"]{escaped}['\"]\s*[,)]")
+        for node, text in candidates:
+            if f'"{key}"' not in text and f"'{key}'" not in text:
+                continue
+            if "CompFactory." in text or registration.match(node.name) or first_arg.search(text):
+                factory = re.search(r"CompFactory\.(\w+)\(", text)
+                return location_of(node), (factory.group(1) if factory else None)
+        # 2. the <Key>Cfg config function, then a CompFactory.<Key>( call
+        #    (when the type equals the instance name); CamelCase names carry
+        #    no word boundaries, so \b matching cannot find HelloWorldCfg.
+        cfg_of = re.compile(rf"(?<![A-Za-z0-9]){escaped}Cfg\b")
+        factory_of = re.compile(rf"CompFactory\.{escaped}\(")
+        best: Optional[tuple[int, tuple[str, int], Optional[str]]] = None
+        for node, text in candidates:
+            score = 3 if cfg_of.search(text) else (2 if factory_of.search(text) else 0)
+            if score and (best is None or score > best[0]):
+                best = (score, location_of(node), key if score == 2 else None)
+        return (best[1], best[2]) if best is not None else None
+
+    component_types = _gaudi_component_types(lib_dirs) if lib_dirs else {}
+    linked = 0
+
+    def link(node: Node) -> None:
+        nonlocal linked
+        if node.kind == "component":
+            component = node.name.rsplit(".", 1)[0]
+            method = node.name.rsplit(".", 1)[1]
+            keys = [component]
+            short = component.rsplit(".", 1)[-1]
+            if short != component:
+                keys.append(short)
+            # the Python configuration line (and the type, when the creation
+            # call names the factory)
+            ctype: Optional[str] = None
+            for key in keys:
+                pair = created_by.get(key)
+                if pair is not None:
+                    node.call_file, node.call_line = pair[1], pair[2]
+                    ctype = pair[0]
+                    linked += 1
+                    break
+                found = find(key)
+                if found is not None:
+                    node.call_file, node.call_line = found[0]
+                    ctype = found[1]
+                    linked += 1
+                    break
+            if ctype is None:
+                for key in keys:
+                    if key in component_types:
+                        ctype = key  # instance name is its type (Gaudi default)
+                        break
+            # the C++ definition from the debug info
+            if ctype and component_types:
+                library_name = component_types.get(ctype)
+                library = _gaudi_find_library(library_name, lib_dirs) if library_name else None
+                if library:
+                    definition = gaudi_cpp_def(library, ctype, method)
+                    if definition is not None:
+                        node.file = gaudi_cpp_path(definition[0], cpp_roots)
+                        node.line = definition[1]
+        for edge in node.children:
+            link(edge.target)
+
+    link(group)
+    return linked
+
+
+def _gaudi_scan_creations(path: str) -> list[tuple[str, str, int]]:
+    """(type, instance, line) creation pairs in a python file: a call whose
+    CamelCase factory takes the instance name as its first argument —
+    `CompFactory.HelloAlg("HelloWorld", …)`, `AthSequencer('AthMasterSeq', …)`.
+    Plain lowercase helpers (print, join, …) do not qualify."""
+    try:
+        rows = read_text(Path(path)).splitlines()
+    except OSError:
+        return []
+    out: list[tuple[str, str, int]] = []
+    for number, row in enumerate(rows, start=1):
+        for match in GAUDI_CREATION_CALL.finditer(row):
+            factory = match.group("factory").rsplit(".", 1)[-1]
+            out.append((GAUDI_TYPE_ALIASES.get(factory, factory), match.group("name"), number))
+    return out
+
+
+def gaudi_ran_in_output(text: str) -> bool:
+    """Whether the captured output shows a Gaudi application ran, regardless
+    of auditors."""
+    return GAUDI_RAN.search(text) is not None
+
+
+def build_gaudi_hint() -> Node:
+    """Placeholder row shown when a Gaudi application ran without auditors:
+    the C++ workflow is invisible until the job options enable them."""
+    return Node(
+        kind="branch",
+        name="gaudi runtime (auditors not enabled; add NameAuditor and ChronoAuditor to the job options)",
+    )
+
+
+# ---------------------------------------------------------------------------
 # Renderers
 # ---------------------------------------------------------------------------
 
 
 def _is_main_flow_node(node: Node) -> bool:
-    if node.kind in ("command", "function", "script"):
+    if node.kind in ("command", "function", "script", "component"):
         return True
     return node.kind == "unresolved" and node.name.split(" ", 1)[0] in ("source", ".")
 
 
 def hide_functions(node: Node, patterns: list[str]) -> None:
-    """Drop function nodes (and their subtrees) matching a name, a class
-    prefix ("InputArgs" matches "InputArgs.parse") or a glob pattern."""
+    """Drop function and Gaudi component nodes (and their subtrees) matching
+    a name, a class prefix ("InputArgs" matches "InputArgs.parse") or a glob
+    pattern."""
 
     def matches(name: str) -> bool:
         return any(
@@ -4123,7 +4638,10 @@ def hide_functions(node: Node, patterns: list[str]) -> None:
         current.children = [
             edge
             for edge in current.children
-            if not (edge.target.kind == "function" and matches(edge.target.name))
+            if not (
+                edge.target.kind in ("function", "component")
+                and matches(edge.target.name)
+            )
         ]
         for edge in current.children:
             prune(edge.target)
@@ -4158,6 +4676,7 @@ TAG_INFO = {
     "external": "external program",
     "builtin": "shell builtin",
     "alias": "shell alias",
+    "component": "Gaudi/Athena C++ component step (algorithm, tool or service), from auditor messages; `cfg` marks the Python line that created it",
     "dynamic": "target only known at run time",
     "unresolved": "could not be resolved",
     "failed": "command exit status",
@@ -4269,6 +4788,7 @@ class Renderer:
             "command": "bold",
             "function": "cyan",
             "script": "blue",
+            "component": "cyan",
             "external": "yellow",
             "builtin": "green",
             "alias": "magenta",
@@ -4377,6 +4897,8 @@ class Renderer:
     def def_line(self, node: Node) -> str:
         if node.kind == "function" and node.call_file and node.call_line and node.file and node.line:
             return self._c(f"def {self._loc(node.file, node.line)}", "dim")
+        if node.kind == "component" and node.file and node.line:
+            return self._c(f"def {self._loc(node.file, node.line)}", "dim")
         return ""
 
     def _mark(self, node: Node) -> str:
@@ -4402,6 +4924,14 @@ class Renderer:
             detail = f"  [{node.detail}]" if node.detail else ""
             args = f" {truncate(node.args, 200)}" if node.args and node.detail.startswith("python") else ""
             return self._source_prefix(node) + self._c(node.name + args, "blue") + self._c(" [script]", "dim") + self._file_suffix(node) + detail + self._mark(node)
+        if node.kind == "component":
+            # `cfg` marks the location as the Python line that created the
+            # component; the C++ definition, when the debug info gave one, is
+            # the node's `def` row.
+            call = ""
+            if node.call_file:
+                call = self._c(f"  cfg {self._loc(node.call_file, node.call_line)}", "dim")
+            return self._c(node.name, "cyan") + self._c(" [component]", "dim") + call + self._mark(node)
         if node.kind == "branch":
             return self._c(node.name, "dim") + self._c(self.tag_text(node), "dim") + self._file_suffix(node) + self._mark(node)
         if node.kind == "assign":
@@ -4594,9 +5124,19 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--show-builtins", action="store_true")
     analyze.add_argument("--executed-only", action="store_true", help="show only paths confirmed by the trace")
     analyze.add_argument("--all", dest="show_all", action="store_true", help="with --trace, include unexecuted static branches")
-    analyze.add_argument("--hide-functions", action="append", default=[], metavar="NAMES", help="comma-separated function names/classes/globs to hide with their subtrees (repeatable), e.g. InputArgs,WriteShell")
+    analyze.add_argument("--hide-functions", action="append", default=[], metavar="NAMES", help="comma-separated function or Gaudi component names/classes/globs to hide with their subtrees (repeatable), e.g. InputArgs,WriteShell,Ath*Seq")
     analyze.add_argument("--main-flow", action="store_true", help="show only function calls, script sourcing and script execution")
     analyze.add_argument("--no-python", action="store_true", help="do not follow Python commands/scripts")
+    analyze.add_argument(
+        "--no-gaudi",
+        action="store_true",
+        help="do not add the Gaudi/Athena C++ component workflow parsed from auditor messages",
+    )
+    analyze.add_argument(
+        "--no-cpp",
+        action="store_true",
+        help="do not look up C++ definition locations from the release debug info (component `def` rows)",
+    )
     analyze.add_argument("--no-assignments", action="store_true", help="hide captured argument values")
     analyze.add_argument("--no-timing", action="store_true", help="hide per-node wall-clock times and the hotspot summary")
     analyze.add_argument("--min-time", type=float, default=0.001, metavar="SEC", help="hide node times below SEC seconds")
@@ -4713,6 +5253,42 @@ def main(argv: Optional[list[str]] = None) -> int:
         follow_python=not args.no_python,
     )
     root = analyzer.analyze()
+    # The Gaudi runtime (Athena C++ components) is reported by auditors in the
+    # command output; append it under the script that ran the framework.
+    if (
+        trace is not None
+        and not args.no_gaudi
+        and os.environ.get("SHFLOW_NO_GAUDI") != "1"
+    ):
+        output_text = load_command_output(args.snapshot)
+        if output_text:
+            gaudi_run = parse_gaudi_output(output_text)
+            if gaudi_run is not None:
+                host = find_gaudi_host(root)
+                group = build_gaudi_nodes(gaudi_run)
+                # Before attaching: link components to their Python
+                # configuration lines and C++ definitions, matching against
+                # the host tree only.  The C++ lookup reads the release
+                # debug info (dbg builds); SHFLOW_CPP_SRC resolves the file
+                # against a local checkout.
+                lib_dirs: list[str] = []
+                if not args.no_cpp and os.environ.get("SHFLOW_NO_CPP") != "1":
+                    lib_dirs = [
+                        d for d in (snapshot.variables.get("LD_LIBRARY_PATH") or "").split(":") if d
+                    ]
+                cpp_roots = [
+                    os.path.expanduser(p)
+                    for p in os.environ.get("SHFLOW_CPP_SRC", "").split(":")
+                    if p
+                ]
+                link_gaudi_sources(host, group, lib_dirs, cpp_roots)
+                host.add(group, "branch")
+                analyzer.node_count = count_nodes(root)
+            elif gaudi_ran_in_output(output_text):
+                # Gaudi ran but reported nothing: the job options did not
+                # enable the auditors that carry the C++ workflow.
+                find_gaudi_host(root).add(build_gaudi_hint(), "branch")
+                analyzer.node_count = count_nodes(root)
     hidden_patterns = [
         item.strip() for value in args.hide_functions for item in value.split(",") if item.strip()
     ]

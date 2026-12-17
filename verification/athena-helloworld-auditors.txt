@@ -1,0 +1,1048 @@
+Preloading tcmalloc_minimal.so
+Preloading libexcabort.so
+ApplicationMgr     SUCCESS 
+====================================================================================================================================
+                                                   Welcome to ApplicationMgr (GaudiCoreSvc v41r0)
+                                          running on WPO-171031 on Fri Dec 11 15:55:20 2026
+====================================================================================================================================
+ApplicationMgr        INFO Application Manager Configured successfully
+Py:ComponentAccumulator    INFO Athena job with pid 27960
+NameAuditor                                          INFO Just Exited AuditorSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter CoreDumpSvc with auditor trigger Initialize
+CoreDumpSvc                                          INFO Handling signals: 11(Segmentation fault) 7(Bus error) 4(Illegal instruction) 6(Aborted) 14(Alarm clock) 
+NameAuditor                                          INFO Just Exited CoreDumpSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthEnvironmentSvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthEnvironmentSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AppMgrRunable with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AppMgrRunable with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthenaEventLoopMgr with auditor trigger Initialize
+AthenaEventLoopMgr                                   INFO Initializing AthenaEventLoopMgr
+NameAuditor                                          INFO About to Enter EventDataSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter EventPersistencySvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited EventPersistencySvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited EventDataSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter TimelineSvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited TimelineSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AlgExecStateSvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AlgExecStateSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Initialize
+HelloWorld                                           INFO   MyInt =    1
+HelloWorld                                           INFO   MyBool =   true
+HelloWorld                                           INFO   MyDouble = 3.14159
+HelloWorld                                           INFO   MyStringVec[0] = Welcome
+HelloWorld                                           INFO   MyStringVec[1] = to
+HelloWorld                                           INFO   MyStringVec[2] = Athena
+HelloWorld                                           INFO   MyStringVec[3] = Framework
+HelloWorld                                           INFO   MyStringVec[4] = Tutorial
+HelloWorld                                           INFO   MyDict['Bonjour'] = 'Guten Tag'
+HelloWorld                                           INFO   MyDict['Good Morning'] = 'Bonjour'
+HelloWorld                                           INFO   MyDict['one'] = 'uno'
+HelloWorld                                           INFO   MyTable['1'] = '1'
+HelloWorld                                           INFO   MyTable['2'] = '4'
+HelloWorld                                           INFO   MyTable['3'] = '9'
+HelloWorld                                           INFO   MyMatrix[0] = [ 1 2 3 ]
+HelloWorld                                           INFO   MyMatrix[1] = [ 4 5 6 ]
+HelloWorld                                           INFO   MyPrivateHelloTool = HelloTool
+HelloWorld                                           INFO   MyPublicHelloTool = HelloTool
+NameAuditor                                          INFO About to Enter ToolSvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited ToolSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter HelloWorld.HelloTool with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited HelloWorld.HelloTool with auditor trigger Initialize
+HelloWorld                                           INFO MyPrivateHelloTool: Retrieved tool HelloTool
+NameAuditor                                          INFO About to Enter ToolSvc.PublicHello with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited ToolSvc.PublicHello with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter StoreGateSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter StoreGateSvc_Impl with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter ClassIDSvc with auditor trigger Initialize
+ClassIDSvc                                           INFO getRegistryEntries: read 2967 CLIDRegistry entries for module ALL
+NameAuditor                                          INFO Just Exited ClassIDSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter ProxyProviderSvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited ProxyProviderSvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited StoreGateSvc_Impl with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited StoreGateSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter HistogramDataSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter HistogramPersistencySvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited HistogramPersistencySvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited HistogramDataSvc with auditor trigger Initialize
+NameAuditor                                          INFO About to Enter Athena::ConditionsCleanerSvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited Athena::ConditionsCleanerSvc with auditor trigger Initialize
+NameAuditor                                          INFO Just Exited AthenaEventLoopMgr with auditor trigger Initialize
+ApplicationMgr                                       INFO Application Manager Initialized successfully
+NameAuditor                                          INFO About to Enter JobOptionsSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited JobOptionsSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter MessageSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited MessageSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter AuditorSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited AuditorSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter CoreDumpSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited CoreDumpSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthEnvironmentSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthEnvironmentSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter AppMgrRunable with auditor trigger Start
+NameAuditor                                          INFO Just Exited AppMgrRunable with auditor trigger Start
+NameAuditor                                          INFO About to Enter IncidentSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited IncidentSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter AlgContextSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited AlgContextSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter ChronoStatSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited ChronoStatSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter EventPersistencySvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited EventPersistencySvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter EventDataSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited EventDataSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter TimelineSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited TimelineSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter AlgExecStateSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited AlgExecStateSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter ToolSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter HelloWorld.HelloTool with auditor trigger Start
+NameAuditor                                          INFO Just Exited HelloWorld.HelloTool with auditor trigger Start
+NameAuditor                                          INFO About to Enter ToolSvc.PublicHello with auditor trigger Start
+NameAuditor                                          INFO Just Exited ToolSvc.PublicHello with auditor trigger Start
+NameAuditor                                          INFO Just Exited ToolSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter ClassIDSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited ClassIDSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter ProxyProviderSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited ProxyProviderSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter StoreGateSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited StoreGateSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter HistogramPersistencySvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited HistogramPersistencySvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter HistogramDataSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited HistogramDataSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter Athena::ConditionsCleanerSvc with auditor trigger Start
+NameAuditor                                          INFO Just Exited Athena::ConditionsCleanerSvc with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthenaEventLoopMgr with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Start
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Start
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Start
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Start
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Start
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Start
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Start
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Start
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Start
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Start
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Start
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Start
+NameAuditor                                          INFO Just Exited AthenaEventLoopMgr with auditor trigger Start
+ApplicationMgr                                       INFO Application Manager Started successfully
+AthenaEventLoopMgr                                   INFO   ===>>>  start of run 1    <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #1, run #1 0 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #1, run #1 1 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #2, run #1 1 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #2, run #1 2 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #3, run #1 2 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #3, run #1 3 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #4, run #1 3 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #4, run #1 4 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #5, run #1 4 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #5, run #1 5 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #6, run #1 5 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #6, run #1 6 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #7, run #1 6 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #7, run #1 7 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #8, run #1 7 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #8, run #1 8 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #9, run #1 8 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #9, run #1 9 events processed so far  <<<===
+AthenaEventLoopMgr                                   INFO   ===>>>  start processing event #10, run #1 9 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Execute
+HelloWorld                                           INFO An INFO message
+HelloWorld                                        WARNING A WARNING message
+HelloWorld                                          ERROR An ERROR message
+HelloWorld                                          FATAL A FATAL error message
+HelloWorld                                           INFO Let the tool MyPublicHelloTool say something:
+ToolSvc.PublicHello                                  INFO my message to the world: A public Message!
+HelloWorld                                           INFO Let the tool MyPrivateHelloTool say something:
+HelloWorld.HelloTool                                 INFO my message to the world: Hello World!
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Execute
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Execute
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Execute
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Execute
+AthenaEventLoopMgr                                   INFO   ===>>>  done processing event #10, run #1 10 events processed so far  <<<===
+NameAuditor                                          INFO About to Enter AthenaEventLoopMgr with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Stop
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Stop
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Stop
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Stop
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Stop
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Stop
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Stop
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Stop
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Stop
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Stop
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Stop
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AthenaEventLoopMgr with auditor trigger Stop
+NameAuditor                                          INFO About to Enter Athena::ConditionsCleanerSvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited Athena::ConditionsCleanerSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter HistogramDataSvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited HistogramDataSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter HistogramPersistencySvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited HistogramPersistencySvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter StoreGateSvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited StoreGateSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter ProxyProviderSvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited ProxyProviderSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter ClassIDSvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited ClassIDSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter ToolSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter HelloWorld.HelloTool with auditor trigger Stop
+NameAuditor                                          INFO Just Exited HelloWorld.HelloTool with auditor trigger Stop
+NameAuditor                                          INFO About to Enter ToolSvc.PublicHello with auditor trigger Stop
+NameAuditor                                          INFO Just Exited ToolSvc.PublicHello with auditor trigger Stop
+NameAuditor                                          INFO Just Exited ToolSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter AlgExecStateSvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited AlgExecStateSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter TimelineSvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited TimelineSvc with auditor trigger Stop
+NameAuditor                                          INFO About to Enter EventDataSvc with auditor trigger Stop
+NameAuditor                                          INFO Just Exited EventDataSvc with auditor trigger Stop
+NameAuditor        WARNING INFO message limit (500) reached for NameAuditor. Suppressing further output.
+ApplicationMgr                                       INFO Application Manager Stopped successfully
+NameAuditor                                          INFO About to Enter AthenaEventLoopMgr with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthMasterSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthAlgEvtSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthBeginSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter BeginIncFiringAlg with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited BeginIncFiringAlg with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter IncidentProcAlg1 with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited IncidentProcAlg1 with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthBeginSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthAllAlgSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthCondSeq with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthCondSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthAlgSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter HelloWorld with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited HelloWorld with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthAlgSeq with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthAllAlgSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthEndSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter EndIncFiringAlg with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited EndIncFiringAlg with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter IncidentProcAlg2 with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited IncidentProcAlg2 with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthEndSeq with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthAlgEvtSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthOutSeq with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthOutSeq with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter EndAlgorithmsFiringAlg with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited EndAlgorithmsFiringAlg with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter IncidentProcAlg3 with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited IncidentProcAlg3 with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthMasterSeq with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthenaEventLoopMgr with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter StoreGateSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited StoreGateSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter Athena::ConditionsCleanerSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited Athena::ConditionsCleanerSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter ProxyProviderSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited ProxyProviderSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter ClassIDSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited ClassIDSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter ToolSvc with auditor trigger Finalize
+ToolSvc                                              INFO Removing all tools created by ToolSvc
+NameAuditor                                          INFO About to Enter ToolSvc.PublicHello with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited ToolSvc.PublicHello with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter HelloWorld.HelloTool with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited HelloWorld.HelloTool with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited ToolSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AlgExecStateSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AlgExecStateSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter TimelineSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited TimelineSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter EventDataSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited EventDataSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter EventPersistencySvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited EventPersistencySvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AlgContextSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AlgContextSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter IncidentSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited IncidentSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AppMgrRunable with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AppMgrRunable with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AthEnvironmentSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited AthEnvironmentSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter CoreDumpSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited CoreDumpSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter HistogramDataSvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited HistogramDataSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter HistogramPersistencySvc with auditor trigger Finalize
+NameAuditor                                          INFO Just Exited HistogramPersistencySvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter ChronoStatSvc with auditor trigger Finalize
+*****Chrono*****                                     INFO ****************************************************************************************************
+*****Chrono*****                                     INFO  The Final CPU consumption ( Chrono ) Table (ordered)
+*****Chrono*****                                     INFO ****************************************************************************************************
+AuditorSvc:Initialize                                INFO Time User   : Tot=    0 [us]  #=  0
+ChronoStatSvc:Finalize                               INFO Time User   : Tot= 1.49 [ms]  #=  1
+IncidentSvc:Stop                                     INFO Time User   : Tot=    1 [us]  #=  1
+AlgContextSvc:Stop                                   INFO Time User   : Tot=    2 [us]  #=  1
+AthEnvironmentSvc:Stop                               INFO Time User   : Tot=    2 [us]  #=  1
+AuditorSvc:Stop                                      INFO Time User   : Tot=    2 [us]  #=  1
+CoreDumpSvc:Stop                                     INFO Time User   : Tot=    2 [us]  #=  1
+MessageSvc:Stop                                      INFO Time User   : Tot=    3 [us]  #=  1
+IncidentProcAlg2:Start                               INFO Time User   : Tot=    3 [us]  #=  1
+IncidentProcAlg2:Stop                                INFO Time User   : Tot=    3 [us]  #=  1
+IncidentProcAlg3:Start                               INFO Time User   : Tot=    3 [us]  #=  1
+IncidentProcAlg3:Stop                                INFO Time User   : Tot=    3 [us]  #=  1
+ChronoStatSvc:Stop                                   INFO Time User   : Tot=    3 [us]  #=  1
+EndIncFiringAlg:Start                                INFO Time User   : Tot=    3 [us]  #=  1
+EventDataSvc:Start                                   INFO Time User   : Tot=    3 [us]  #=  1
+EndAlgorithmsFiringAlg:Start                         INFO Time User   : Tot=    3 [us]  #=  1
+EndAlgorithmsFiringAlg:Stop                          INFO Time User   : Tot=    3 [us]  #=  1
+AlgExecStateSvc:Stop                                 INFO Time User   : Tot=    3 [us]  #=  1
+ToolSvc.PublicHello:Stop                             INFO Time User   : Tot=    3 [us]  #=  1
+AlgExecStateSvc:Start                                INFO Time User   : Tot=    3 [us]  #=  1
+ClassIDSvc:Stop                                      INFO Time User   : Tot=    3 [us]  #=  1
+EndIncFiringAlg:Stop                                 INFO Time User   : Tot=    3 [us]  #=  1
+IncidentProcAlg2:Finalize                            INFO Time User   : Tot=    3 [us]  #=  1
+HistogramPersistencySvc:Stop                         INFO Time User   : Tot=    3 [us]  #=  1
+AthOutSeq:Start                                      INFO Time User   : Tot=    3 [us]  #=  1
+AthOutSeq:Stop                                       INFO Time User   : Tot=    3 [us]  #=  1
+HelloWorld:Start                                     INFO Time User   : Tot=    3 [us]  #=  1
+IncidentSvc:Start                                    INFO Time User   : Tot=    3 [us]  #=  1
+AuditorSvc:Start                                     INFO Time User   : Tot=    3 [us]  #=  1
+HelloWorld.HelloTool:Finalize                        INFO Time User   : Tot=    3 [us]  #=  1
+ProxyProviderSvc:Stop                                INFO Time User   : Tot=    3 [us]  #=  1
+EventDataSvc:Stop                                    INFO Time User   : Tot=    3 [us]  #=  1
+ClassIDSvc:Start                                     INFO Time User   : Tot=    3 [us]  #=  1
+HistogramDataSvc:Stop                                INFO Time User   : Tot=    4 [us]  #=  1
+Athena::ConditionsCleanerSvc:Stop                    INFO Time User   : Tot=    4 [us]  #=  1
+HelloWorld.HelloTool:Stop                            INFO Time User   : Tot=    4 [us]  #=  1
+IncidentProcAlg1:Finalize                            INFO Time User   : Tot=    4 [us]  #=  1
+IncidentProcAlg1:Stop                                INFO Time User   : Tot=    4 [us]  #=  1
+TimelineSvc:Stop                                     INFO Time User   : Tot=    4 [us]  #=  1
+TimelineSvc:Start                                    INFO Time User   : Tot=    4 [us]  #=  1
+AthCondSeq:Stop                                      INFO Time User   : Tot=    4 [us]  #=  1
+ProxyProviderSvc:Finalize                            INFO Time User   : Tot=    4 [us]  #=  1
+EndIncFiringAlg:Finalize                             INFO Time User   : Tot=    4 [us]  #=  1
+ToolSvc.PublicHello:Finalize                         INFO Time User   : Tot=    4 [us]  #=  1
+EventPersistencySvc:Start                            INFO Time User   : Tot=    4 [us]  #=  1
+ProxyProviderSvc:Start                               INFO Time User   : Tot=    4 [us]  #=  1
+BeginIncFiringAlg:Stop                               INFO Time User   : Tot=    4 [us]  #=  1
+AppMgrRunable:Stop                                   INFO Time User   : Tot=    4 [us]  #=  1
+HelloWorld:Stop                                      INFO Time User   : Tot=    4 [us]  #=  1
+HistogramDataSvc:Start                               INFO Time User   : Tot=    4 [us]  #=  1
+Athena::ConditionsCleanerSvc:Start                   INFO Time User   : Tot=    4 [us]  #=  1
+AthOutSeq:Finalize                                   INFO Time User   : Tot=    4 [us]  #=  1
+AthCondSeq:Finalize                                  INFO Time User   : Tot=    4 [us]  #=  1
+MessageSvc:Start                                     INFO Time User   : Tot=    5 [us]  #=  1
+BeginIncFiringAlg:Start                              INFO Time User   : Tot=    5 [us]  #=  1
+AthCondSeq:Start                                     INFO Time User   : Tot=    5 [us]  #=  1
+ChronoStatSvc:Start                                  INFO Time User   : Tot=    5 [us]  #=  1
+BeginIncFiringAlg:Finalize                           INFO Time User   : Tot=    5 [us]  #=  1
+AthEnvironmentSvc:Start                              INFO Time User   : Tot=    5 [us]  #=  1
+HistogramPersistencySvc:Start                        INFO Time User   : Tot=    5 [us]  #=  1
+Athena::ConditionsCleanerSvc:Finalize                INFO Time User   : Tot=    5 [us]  #=  1
+JobOptionsSvc:Stop                                   INFO Time User   : Tot=    6 [us]  #=  1
+EndAlgorithmsFiringAlg:Finalize                      INFO Time User   : Tot=    6 [us]  #=  1
+IncidentProcAlg3:Initialize                          INFO Time User   : Tot=    0 [us]  #=  1
+IncidentProcAlg2:Initialize                          INFO Time User   : Tot=    0 [us]  #=  1
+IncidentProcAlg3:Finalize                            INFO Time User   : Tot=    9 [us]  #=  1
+AthEnvironmentSvc:Finalize                           INFO Time User   : Tot=   10 [us]  #=  1
+HelloWorld.HelloTool:Start                           INFO Time User   : Tot=   10 [us]  #=  1
+ClassIDSvc:Finalize                                  INFO Time User   : Tot=   10 [us]  #=  1
+AthOutSeq:Initialize                                 INFO Time User   : Tot=    0 [us]  #=  1
+AppMgrRunable:Start                                  INFO Time User   : Tot=   12 [us]  #=  1
+EndAlgorithmsFiringAlg:Initialize                    INFO Time User   : Tot=    0 [us]  #=  1
+IncidentProcAlg1:Start                               INFO Time User   : Tot=   13 [us]  #=  1
+EventDataSvc:Finalize                                INFO Time User   : Tot=   15 [us]  #=  1
+AthAlgSeq:Stop                                       INFO Time User   : Tot=   15 [us]  #=  1
+StoreGateSvc:Stop                                    INFO Time User   : Tot=   15 [us]  #=  1
+StoreGateSvc:Start                                   INFO Time User   : Tot=   16 [us]  #=  1
+AthCondSeq:Initialize                                INFO Time User   : Tot=   18 [us]  #=  1
+ToolSvc.PublicHello:Start                            INFO Time User   : Tot=   20 [us]  #=  1
+AlgContextSvc:Finalize                               INFO Time User   : Tot=   20 [us]  #=  1
+EventPersistencySvc:Finalize                         INFO Time User   : Tot=   20 [us]  #=  1
+AthEndSeq:Stop                                       INFO Time User   : Tot=   20 [us]  #=  1
+CoreDumpSvc:Finalize                                 INFO Time User   : Tot=   21 [us]  #=  1
+ToolSvc:Stop                                         INFO Time User   : Tot=   23 [us]  #=  1
+EndIncFiringAlg:Initialize                           INFO Time User   : Tot=    0 [us]  #=  1
+AthEndSeq:Start                                      INFO Time User   : Tot=   24 [us]  #=  1
+ToolSvc.PublicHello:Initialize                       INFO Time User   : Tot=    0 [us]  #=  1
+AthEndSeq:Finalize                                   INFO Time User   : Tot=   25 [us]  #=  1
+AthBeginSeq:Stop                                     INFO Time User   : Tot=   25 [us]  #=  1
+AthBeginSeq:Finalize                                 INFO Time User   : Tot=   26 [us]  #=  1
+IncidentProcAlg1:Initialize                          INFO Time User   : Tot=   29 [us]  #=  1
+AthAllAlgSeq:Stop                                    INFO Time User   : Tot=   35 [us]  #=  1
+AlgContextSvc:Start                                  INFO Time User   : Tot=   36 [us]  #=  1
+AthAlgSeq:Start                                      INFO Time User   : Tot=   37 [us]  #=  1
+TimelineSvc:Finalize                                 INFO Time User   : Tot=   41 [us]  #=  1
+HelloWorld.HelloTool:Initialize                      INFO Time User   : Tot=    0 [us]  #=  1
+AthCondSeq:Execute                                   INFO Time User   : Tot=   13 [us] Ave/Min/Max=     1.3(+-       2)/       0/       5 [us] #= 10
+AlgExecStateSvc:Initialize                           INFO Time User   : Tot=   39 [us]  #=  1
+AthOutSeq:Execute                                    INFO Time User   : Tot=   19 [us] Ave/Min/Max=     1.9(+-    2.39)/       0/       6 [us] #= 10
+HistogramPersistencySvc:Finalize                     INFO Time User   : Tot=   58 [us]  #=  1
+EventPersistencySvc:Stop                             INFO Time User   : Tot=   66 [us]  #=  1
+AlgExecStateSvc:Finalize                             INFO Time User   : Tot=   68 [us]  #=  1
+Athena::ConditionsCleanerSvc:Initialize              INFO Time User   : Tot=   69 [us]  #=  1
+IncidentSvc:Finalize                                 INFO Time User   : Tot=   69 [us]  #=  1
+BeginIncFiringAlg:Initialize                         INFO Time User   : Tot=   57 [us]  #=  1
+AthAllAlgSeq:Start                                   INFO Time User   : Tot=   73 [us]  #=  1
+HistogramDataSvc:Finalize                            INFO Time User   : Tot=   74 [us]  #=  1
+JobOptionsSvc:Start                                  INFO Time User   : Tot=   75 [us]  #=  1
+ToolSvc:Initialize                                   INFO Time User   : Tot=   64 [us]  #=  1
+EndAlgorithmsFiringAlg:Execute                       INFO Time User   : Tot=   35 [us] Ave/Min/Max=     3.5(+-    4.39)/       0/      11 [us] #= 10
+AppMgrRunable:Finalize                               INFO Time User   : Tot=   99 [us]  #=  1
+AthAlgEvtSeq:Stop                                    INFO Time User   : Tot=  102 [us]  #=  1
+IncidentProcAlg3:Execute                             INFO Time User   : Tot=   25 [us] Ave/Min/Max=     2.5(+-    3.11)/       0/       7 [us] #= 10
+EndIncFiringAlg:Execute                              INFO Time User   : Tot=   59 [us] Ave/Min/Max=     5.9(+-    9.31)/       0/      29 [us] #= 10
+AppMgrRunable:Initialize                             INFO Time User   : Tot=    0 [us]  #=  1
+IncidentProcAlg2:Execute                             INFO Time User   : Tot=   58 [us] Ave/Min/Max=     5.8(+-    8.83)/       0/      27 [us] #= 10
+AthEnvironmentSvc:Initialize                         INFO Time User   : Tot=    0 [us]  #=  1
+AthMasterSeq:Stop                                    INFO Time User   : Tot=  140 [us]  #=  1
+EventPersistencySvc:Initialize                       INFO Time User   : Tot=  142 [us]  #=  1
+AthBeginSeq:Start                                    INFO Time User   : Tot=  150 [us]  #=  1
+AthenaEventLoopMgr:Stop                              INFO Time User   : Tot=  157 [us]  #=  1
+TimelineSvc:Initialize                               INFO Time User   : Tot=  140 [us]  #=  1
+HelloWorld:Finalize                                  INFO Time User   : Tot=  187 [us]  #=  1
+AthAlgSeq:Finalize                                   INFO Time User   : Tot=  214 [us]  #=  1
+AthAllAlgSeq:Finalize                                INFO Time User   : Tot=  233 [us]  #=  1
+CoreDumpSvc:Start                                    INFO Time User   : Tot=  270 [us]  #=  1
+AthAlgEvtSeq:Finalize                                INFO Time User   : Tot=  312 [us]  #=  1
+ToolSvc:Finalize                                     INFO Time User   : Tot=  330 [us]  #=  1
+AthAlgEvtSeq:Start                                   INFO Time User   : Tot=  368 [us]  #=  1
+AthMasterSeq:Finalize                                INFO Time User   : Tot=  373 [us]  #=  1
+AthEndSeq:Execute                                    INFO Time User   : Tot=  184 [us] Ave/Min/Max=    18.4(+-    26.4)/       0/      79 [us] #= 10
+IncidentProcAlg1:Execute                             INFO Time User   : Tot=  303 [us] Ave/Min/Max=    30.3(+-    77.1)/       0/     260 [us] #= 10
+StoreGateSvc:Finalize                                INFO Time User   : Tot=  474 [us]  #=  1
+AthMasterSeq:Start                                   INFO Time User   : Tot=  482 [us]  #=  1
+AthEndSeq:Initialize                                 INFO Time User   : Tot=    0 [us]  #=  1
+HistogramPersistencySvc:Initialize                   INFO Time User   : Tot=  495 [us]  #=  1
+ToolSvc:Start                                        INFO Time User   : Tot=0.538 [ms]  #=  1
+EventDataSvc:Initialize                              INFO Time User   : Tot=0.613 [ms]  #=  1
+ProxyProviderSvc:Initialize                          INFO Time User   : Tot= 0.51 [ms]  #=  1
+AthenaEventLoopMgr:Start                             INFO Time User   : Tot=0.726 [ms]  #=  1
+AthenaEventLoopMgr:Finalize                          INFO Time User   : Tot=0.747 [ms]  #=  1
+HelloWorld:Execute                                   INFO Time User   : Tot= 0.56 [ms] Ave/Min/Max=   0.056(+-   0.148)/       0/   0.497 [ms] #= 10
+BeginIncFiringAlg:Execute                            INFO Time User   : Tot=0.644 [ms] Ave/Min/Max=  0.0644(+-   0.145)/       0/    0.48 [ms] #= 10
+AthAlgSeq:Execute                                    INFO Time User   : Tot=0.622 [ms] Ave/Min/Max=  0.0622(+-   0.153)/       0/   0.516 [ms] #= 10
+AthAllAlgSeq:Execute                                 INFO Time User   : Tot=0.696 [ms] Ave/Min/Max=  0.0696(+-   0.161)/       0/   0.545 [ms] #= 10
+AthBeginSeq:Initialize                               INFO Time User   : Tot=  1.2 [ms]  #=  1
+AthBeginSeq:Execute                                  INFO Time User   : Tot= 1.18 [ms] Ave/Min/Max=   0.118(+-   0.273)/       0/   0.912 [ms] #= 10
+HistogramDataSvc:Initialize                          INFO Time User   : Tot= 1.47 [ms]  #=  1
+HelloWorld:Initialize                                INFO Time User   : Tot=0.724 [ms]  #=  1
+CoreDumpSvc:Initialize                               INFO Time User   : Tot=    0 [us]  #=  1
+AthAlgEvtSeq:Execute                                 INFO Time User   : Tot= 2.16 [ms] Ave/Min/Max=   0.216(+-   0.473)/       0/    1.59 [ms] #= 10
+AthMasterSeq:Execute                                 INFO Time User   : Tot= 2.48 [ms] Ave/Min/Max=   0.248(+-   0.525)/       0/    1.77 [ms] #= 10
+AthAlgSeq:Initialize                                 INFO Time User   : Tot= 15.5 [ms]  #=  1
+AthAllAlgSeq:Initialize                              INFO Time User   : Tot=   16 [ms]  #=  1
+ClassIDSvc:Initialize                                INFO Time User   : Tot= 3.75 [ms]  #=  1
+AthAlgEvtSeq:Initialize                              INFO Time User   : Tot= 17.7 [ms]  #=  1
+AthMasterSeq:Initialize                              INFO Time User   : Tot= 18.9 [ms]  #=  1
+StoreGateSvc_Impl:Initialize                         INFO Time User   : Tot= 32.6 [ms]  #=  1
+StoreGateSvc:Initialize                              INFO Time User   : Tot= 33.9 [ms]  #=  1
+AthenaEventLoopMgr:Initialize                        INFO Time User   : Tot= 84.1 [ms]  #=  1
+ChronoStatSvc                                        INFO Time User   : Tot= 94.5 [ms]  #=  1
+*****Chrono*****                                     INFO ****************************************************************************************************
+AuditorSvc:Initialize                                INFO TimeElapsed: Tot=    0 [us]  #=  0
+ChronoStatSvc:Finalize                               INFO TimeElapsed: Tot=  1.6 [ms]  #=  1
+IncidentSvc:Stop                                     INFO TimeElapsed: Tot=    2 [us]  #=  1
+AlgContextSvc:Stop                                   INFO TimeElapsed: Tot=    2 [us]  #=  1
+AthEnvironmentSvc:Stop                               INFO TimeElapsed: Tot=    2 [us]  #=  1
+AuditorSvc:Stop                                      INFO TimeElapsed: Tot=    2 [us]  #=  1
+CoreDumpSvc:Stop                                     INFO TimeElapsed: Tot=    2 [us]  #=  1
+MessageSvc:Stop                                      INFO TimeElapsed: Tot=    2 [us]  #=  1
+IncidentProcAlg2:Start                               INFO TimeElapsed: Tot=    3 [us]  #=  1
+IncidentProcAlg2:Stop                                INFO TimeElapsed: Tot=    3 [us]  #=  1
+IncidentProcAlg3:Start                               INFO TimeElapsed: Tot=    3 [us]  #=  1
+IncidentProcAlg3:Stop                                INFO TimeElapsed: Tot=    3 [us]  #=  1
+ChronoStatSvc:Stop                                   INFO TimeElapsed: Tot=    3 [us]  #=  1
+EndIncFiringAlg:Start                                INFO TimeElapsed: Tot=    3 [us]  #=  1
+EventDataSvc:Start                                   INFO TimeElapsed: Tot=    3 [us]  #=  1
+EndAlgorithmsFiringAlg:Start                         INFO TimeElapsed: Tot=    3 [us]  #=  1
+EndAlgorithmsFiringAlg:Stop                          INFO TimeElapsed: Tot=    3 [us]  #=  1
+AlgExecStateSvc:Stop                                 INFO TimeElapsed: Tot=    3 [us]  #=  1
+ToolSvc.PublicHello:Stop                             INFO TimeElapsed: Tot=    3 [us]  #=  1
+AlgExecStateSvc:Start                                INFO TimeElapsed: Tot=    3 [us]  #=  1
+ClassIDSvc:Stop                                      INFO TimeElapsed: Tot=    4 [us]  #=  1
+EndIncFiringAlg:Stop                                 INFO TimeElapsed: Tot=    4 [us]  #=  1
+IncidentProcAlg2:Finalize                            INFO TimeElapsed: Tot=    4 [us]  #=  1
+HistogramPersistencySvc:Stop                         INFO TimeElapsed: Tot=    4 [us]  #=  1
+AthOutSeq:Start                                      INFO TimeElapsed: Tot=    4 [us]  #=  1
+AthOutSeq:Stop                                       INFO TimeElapsed: Tot=    4 [us]  #=  1
+HelloWorld:Start                                     INFO TimeElapsed: Tot=    4 [us]  #=  1
+IncidentSvc:Start                                    INFO TimeElapsed: Tot=    4 [us]  #=  1
+AuditorSvc:Start                                     INFO TimeElapsed: Tot=    4 [us]  #=  1
+HelloWorld.HelloTool:Finalize                        INFO TimeElapsed: Tot=    4 [us]  #=  1
+ProxyProviderSvc:Stop                                INFO TimeElapsed: Tot=    4 [us]  #=  1
+EventDataSvc:Stop                                    INFO TimeElapsed: Tot=    4 [us]  #=  1
+ClassIDSvc:Start                                     INFO TimeElapsed: Tot=    4 [us]  #=  1
+HistogramDataSvc:Stop                                INFO TimeElapsed: Tot=    3 [us]  #=  1
+Athena::ConditionsCleanerSvc:Stop                    INFO TimeElapsed: Tot=    3 [us]  #=  1
+HelloWorld.HelloTool:Stop                            INFO TimeElapsed: Tot=    3 [us]  #=  1
+IncidentProcAlg1:Finalize                            INFO TimeElapsed: Tot=    3 [us]  #=  1
+IncidentProcAlg1:Stop                                INFO TimeElapsed: Tot=    3 [us]  #=  1
+TimelineSvc:Stop                                     INFO TimeElapsed: Tot=    3 [us]  #=  1
+TimelineSvc:Start                                    INFO TimeElapsed: Tot=    3 [us]  #=  1
+AthCondSeq:Stop                                      INFO TimeElapsed: Tot=    3 [us]  #=  1
+ProxyProviderSvc:Finalize                            INFO TimeElapsed: Tot=    3 [us]  #=  1
+EndIncFiringAlg:Finalize                             INFO TimeElapsed: Tot=    4 [us]  #=  1
+ToolSvc.PublicHello:Finalize                         INFO TimeElapsed: Tot=    4 [us]  #=  1
+EventPersistencySvc:Start                            INFO TimeElapsed: Tot=    4 [us]  #=  1
+ProxyProviderSvc:Start                               INFO TimeElapsed: Tot=    4 [us]  #=  1
+BeginIncFiringAlg:Stop                               INFO TimeElapsed: Tot=    4 [us]  #=  1
+AppMgrRunable:Stop                                   INFO TimeElapsed: Tot=    4 [us]  #=  1
+HelloWorld:Stop                                      INFO TimeElapsed: Tot=    4 [us]  #=  1
+HistogramDataSvc:Start                               INFO TimeElapsed: Tot=    4 [us]  #=  1
+Athena::ConditionsCleanerSvc:Start                   INFO TimeElapsed: Tot=    4 [us]  #=  1
+AthOutSeq:Finalize                                   INFO TimeElapsed: Tot=    4 [us]  #=  1
+AthCondSeq:Finalize                                  INFO TimeElapsed: Tot=    4 [us]  #=  1
+MessageSvc:Start                                     INFO TimeElapsed: Tot=    4 [us]  #=  1
+BeginIncFiringAlg:Start                              INFO TimeElapsed: Tot=    4 [us]  #=  1
+AthCondSeq:Start                                     INFO TimeElapsed: Tot=    4 [us]  #=  1
+ChronoStatSvc:Start                                  INFO TimeElapsed: Tot=    5 [us]  #=  1
+BeginIncFiringAlg:Finalize                           INFO TimeElapsed: Tot=    5 [us]  #=  1
+AthEnvironmentSvc:Start                              INFO TimeElapsed: Tot=    5 [us]  #=  1
+HistogramPersistencySvc:Start                        INFO TimeElapsed: Tot=    5 [us]  #=  1
+Athena::ConditionsCleanerSvc:Finalize                INFO TimeElapsed: Tot=    6 [us]  #=  1
+JobOptionsSvc:Stop                                   INFO TimeElapsed: Tot=    5 [us]  #=  1
+EndAlgorithmsFiringAlg:Finalize                      INFO TimeElapsed: Tot=    7 [us]  #=  1
+IncidentProcAlg3:Initialize                          INFO TimeElapsed: Tot=    7 [us]  #=  1
+IncidentProcAlg2:Initialize                          INFO TimeElapsed: Tot=    8 [us]  #=  1
+IncidentProcAlg3:Finalize                            INFO TimeElapsed: Tot=    9 [us]  #=  1
+AthEnvironmentSvc:Finalize                           INFO TimeElapsed: Tot=   10 [us]  #=  1
+HelloWorld.HelloTool:Start                           INFO TimeElapsed: Tot=   10 [us]  #=  1
+ClassIDSvc:Finalize                                  INFO TimeElapsed: Tot=   11 [us]  #=  1
+AthOutSeq:Initialize                                 INFO TimeElapsed: Tot=   10 [us]  #=  1
+AppMgrRunable:Start                                  INFO TimeElapsed: Tot=   13 [us]  #=  1
+EndAlgorithmsFiringAlg:Initialize                    INFO TimeElapsed: Tot=   12 [us]  #=  1
+IncidentProcAlg1:Start                               INFO TimeElapsed: Tot=   13 [us]  #=  1
+EventDataSvc:Finalize                                INFO TimeElapsed: Tot=   15 [us]  #=  1
+AthAlgSeq:Stop                                       INFO TimeElapsed: Tot=   15 [us]  #=  1
+StoreGateSvc:Stop                                    INFO TimeElapsed: Tot=   16 [us]  #=  1
+StoreGateSvc:Start                                   INFO TimeElapsed: Tot=   16 [us]  #=  1
+AthCondSeq:Initialize                                INFO TimeElapsed: Tot=   18 [us]  #=  1
+ToolSvc.PublicHello:Start                            INFO TimeElapsed: Tot=   20 [us]  #=  1
+AlgContextSvc:Finalize                               INFO TimeElapsed: Tot=   20 [us]  #=  1
+EventPersistencySvc:Finalize                         INFO TimeElapsed: Tot=   20 [us]  #=  1
+AthEndSeq:Stop                                       INFO TimeElapsed: Tot=   21 [us]  #=  1
+CoreDumpSvc:Finalize                                 INFO TimeElapsed: Tot=   20 [us]  #=  1
+ToolSvc:Stop                                         INFO TimeElapsed: Tot=   24 [us]  #=  1
+EndIncFiringAlg:Initialize                           INFO TimeElapsed: Tot=   23 [us]  #=  1
+AthEndSeq:Start                                      INFO TimeElapsed: Tot=   24 [us]  #=  1
+ToolSvc.PublicHello:Initialize                       INFO TimeElapsed: Tot=   23 [us]  #=  1
+AthEndSeq:Finalize                                   INFO TimeElapsed: Tot=   25 [us]  #=  1
+AthBeginSeq:Stop                                     INFO TimeElapsed: Tot=   26 [us]  #=  1
+AthBeginSeq:Finalize                                 INFO TimeElapsed: Tot=   25 [us]  #=  1
+IncidentProcAlg1:Initialize                          INFO TimeElapsed: Tot=   29 [us]  #=  1
+AthAllAlgSeq:Stop                                    INFO TimeElapsed: Tot=   36 [us]  #=  1
+AlgContextSvc:Start                                  INFO TimeElapsed: Tot=   70 [us]  #=  1
+AthAlgSeq:Start                                      INFO TimeElapsed: Tot=   37 [us]  #=  1
+TimelineSvc:Finalize                                 INFO TimeElapsed: Tot=  108 [us]  #=  1
+HelloWorld.HelloTool:Initialize                      INFO TimeElapsed: Tot=   46 [us]  #=  1
+AthCondSeq:Execute                                   INFO TimeElapsed: Tot=   50 [us] Ave/Min/Max=       5(+-       0)/       5/       5 [us] #= 10
+AlgExecStateSvc:Initialize                           INFO TimeElapsed: Tot=   48 [us]  #=  1
+AthOutSeq:Execute                                    INFO TimeElapsed: Tot=   49 [us] Ave/Min/Max=     4.9(+-    1.22)/       4/       8 [us] #= 10
+HistogramPersistencySvc:Finalize                     INFO TimeElapsed: Tot=  129 [us]  #=  1
+EventPersistencySvc:Stop                             INFO TimeElapsed: Tot=  131 [us]  #=  1
+AlgExecStateSvc:Finalize                             INFO TimeElapsed: Tot=   68 [us]  #=  1
+Athena::ConditionsCleanerSvc:Initialize              INFO TimeElapsed: Tot=   68 [us]  #=  1
+IncidentSvc:Finalize                                 INFO TimeElapsed: Tot=   69 [us]  #=  1
+BeginIncFiringAlg:Initialize                         INFO TimeElapsed: Tot=   72 [us]  #=  1
+AthAllAlgSeq:Start                                   INFO TimeElapsed: Tot=   73 [us]  #=  1
+HistogramDataSvc:Finalize                            INFO TimeElapsed: Tot=  125 [us]  #=  1
+JobOptionsSvc:Start                                  INFO TimeElapsed: Tot=   75 [us]  #=  1
+ToolSvc:Initialize                                   INFO TimeElapsed: Tot=   82 [us]  #=  1
+EndAlgorithmsFiringAlg:Execute                       INFO TimeElapsed: Tot=   96 [us] Ave/Min/Max=     9.6(+-    2.29)/       8/      14 [us] #= 10
+AppMgrRunable:Finalize                               INFO TimeElapsed: Tot=  100 [us]  #=  1
+AthAlgEvtSeq:Stop                                    INFO TimeElapsed: Tot=  101 [us]  #=  1
+IncidentProcAlg3:Execute                             INFO TimeElapsed: Tot=  103 [us] Ave/Min/Max=    10.3(+-    8.78)/       6/      36 [us] #= 10
+EndIncFiringAlg:Execute                              INFO TimeElapsed: Tot=  119 [us] Ave/Min/Max=    11.9(+-    6.33)/       8/      29 [us] #= 10
+AppMgrRunable:Initialize                             INFO TimeElapsed: Tot=  146 [us]  #=  1
+IncidentProcAlg2:Execute                             INFO TimeElapsed: Tot=  122 [us] Ave/Min/Max=    12.2(+-    5.93)/       8/      27 [us] #= 10
+AthEnvironmentSvc:Initialize                         INFO TimeElapsed: Tot=  178 [us]  #=  1
+AthMasterSeq:Stop                                    INFO TimeElapsed: Tot=  140 [us]  #=  1
+EventPersistencySvc:Initialize                       INFO TimeElapsed: Tot=  141 [us]  #=  1
+AthBeginSeq:Start                                    INFO TimeElapsed: Tot=  150 [us]  #=  1
+AthenaEventLoopMgr:Stop                              INFO TimeElapsed: Tot=  156 [us]  #=  1
+TimelineSvc:Initialize                               INFO TimeElapsed: Tot=  179 [us]  #=  1
+HelloWorld:Finalize                                  INFO TimeElapsed: Tot=  394 [us]  #=  1
+AthAlgSeq:Finalize                                   INFO TimeElapsed: Tot=  419 [us]  #=  1
+AthAllAlgSeq:Finalize                                INFO TimeElapsed: Tot=  440 [us]  #=  1
+CoreDumpSvc:Start                                    INFO TimeElapsed: Tot=0.541 [ms]  #=  1
+AthAlgEvtSeq:Finalize                                INFO TimeElapsed: Tot=0.518 [ms]  #=  1
+ToolSvc:Finalize                                     INFO TimeElapsed: Tot=  420 [us]  #=  1
+AthAlgEvtSeq:Start                                   INFO TimeElapsed: Tot=  437 [us]  #=  1
+AthMasterSeq:Finalize                                INFO TimeElapsed: Tot= 0.58 [ms]  #=  1
+AthEndSeq:Execute                                    INFO TimeElapsed: Tot=  418 [us] Ave/Min/Max=    41.8(+-      14)/      33/      79 [us] #= 10
+IncidentProcAlg1:Execute                             INFO TimeElapsed: Tot=0.634 [ms] Ave/Min/Max=  0.0634(+-   0.131)/   0.017/   0.457 [ms] #= 10
+StoreGateSvc:Finalize                                INFO TimeElapsed: Tot=0.594 [ms]  #=  1
+AthMasterSeq:Start                                   INFO TimeElapsed: Tot=0.576 [ms]  #=  1
+AthEndSeq:Initialize                                 INFO TimeElapsed: Tot=  493 [us]  #=  1
+HistogramPersistencySvc:Initialize                   INFO TimeElapsed: Tot=0.758 [ms]  #=  1
+ToolSvc:Start                                        INFO TimeElapsed: Tot= 0.95 [ms]  #=  1
+EventDataSvc:Initialize                              INFO TimeElapsed: Tot=0.645 [ms]  #=  1
+ProxyProviderSvc:Initialize                          INFO TimeElapsed: Tot=  1.2 [ms]  #=  1
+AthenaEventLoopMgr:Start                             INFO TimeElapsed: Tot= 1.17 [ms]  #=  1
+AthenaEventLoopMgr:Finalize                          INFO TimeElapsed: Tot= 1.06 [ms]  #=  1
+HelloWorld:Execute                                   INFO TimeElapsed: Tot= 1.38 [ms] Ave/Min/Max=   0.138(+-   0.322)/   0.027/     1.1 [ms] #= 10
+BeginIncFiringAlg:Execute                            INFO TimeElapsed: Tot=0.968 [ms] Ave/Min/Max=  0.0968(+-   0.188)/   0.018/   0.647 [ms] #= 10
+AthAlgSeq:Execute                                    INFO TimeElapsed: Tot= 1.52 [ms] Ave/Min/Max=   0.152(+-   0.324)/   0.038/    1.12 [ms] #= 10
+AthAllAlgSeq:Execute                                 INFO TimeElapsed: Tot= 1.75 [ms] Ave/Min/Max=   0.175(+-   0.326)/   0.058/    1.15 [ms] #= 10
+AthBeginSeq:Initialize                               INFO TimeElapsed: Tot= 1.61 [ms]  #=  1
+AthBeginSeq:Execute                                  INFO TimeElapsed: Tot= 2.04 [ms] Ave/Min/Max=   0.204(+-   0.381)/   0.053/    1.34 [ms] #= 10
+HistogramDataSvc:Initialize                          INFO TimeElapsed: Tot= 2.94 [ms]  #=  1
+HelloWorld:Initialize                                INFO TimeElapsed: Tot=  2.6 [ms]  #=  1
+CoreDumpSvc:Initialize                               INFO TimeElapsed: Tot= 2.64 [ms]  #=  1
+AthAlgEvtSeq:Execute                                 INFO TimeElapsed: Tot= 4.55 [ms] Ave/Min/Max=   0.456(+-   0.726)/   0.168/    2.62 [ms] #= 10
+AthMasterSeq:Execute                                 INFO TimeElapsed: Tot= 5.43 [ms] Ave/Min/Max=   0.543(+-     0.8)/   0.217/    2.93 [ms] #= 10
+AthAlgSeq:Initialize                                 INFO TimeElapsed: Tot= 2.22  [s]  #=  1
+AthAllAlgSeq:Initialize                              INFO TimeElapsed: Tot= 2.22  [s]  #=  1
+ClassIDSvc:Initialize                                INFO TimeElapsed: Tot= 1.87  [s]  #=  1
+AthAlgEvtSeq:Initialize                              INFO TimeElapsed: Tot= 2.23  [s]  #=  1
+AthMasterSeq:Initialize                              INFO TimeElapsed: Tot= 2.23  [s]  #=  1
+StoreGateSvc_Impl:Initialize                         INFO TimeElapsed: Tot= 5.93  [s]  #=  1
+StoreGateSvc:Initialize                              INFO TimeElapsed: Tot= 5.93  [s]  #=  1
+AthenaEventLoopMgr:Initialize                        INFO TimeElapsed: Tot= 13.6  [s]  #=  1
+ChronoStatSvc                                        INFO TimeElapsed: Tot= 13.6  [s]  #=  1
+*****Chrono*****                                     INFO ****************************************************************************************************
+ChronoStatSvc.finalize()                             INFO  Service finalized successfully 
+NameAuditor                                          INFO Just Exited ChronoStatSvc with auditor trigger Finalize
+NameAuditor                                          INFO About to Enter AuditorSvc with auditor trigger Finalize
+FPEAuditor                                           INFO FPE summary for this job
+FPEAuditor                                           INFO  FPE OVERFLOWs  : 0
+FPEAuditor                                           INFO  FPE INVALIDs   : 0
+FPEAuditor                                           INFO  FPE DIVBYZEROs : 0
+ApplicationMgr                                       INFO Application Manager Finalized successfully
+ApplicationMgr                                       INFO Application Manager Terminated successfully
+Listing sources of suppressed message: 
+=====================================================
+ Message Source              |   Level |    Count
+-----------------------------+---------+-------------
+ NameAuditor                 |    INFO |      519
+=====================================================
+Py:Athena            INFO leaving with code 0: "successful run"

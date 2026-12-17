@@ -43,6 +43,7 @@ showVersions asetup  ⏱ 132ms 100%
 | Compact lines | `call` and `def` locations are on separate lines (CLI and TUI); a file name is dropped when it equals the previous one |
 | Self-explanatory tags | `[function]`, `[script]`, `[external]`, `[builtin]`, `[value]`, `[substitution]`, … with a legend at the end |
 | Python aware | Follows `python script.py`, `-m`, `-c` and Python shebangs with `ast`; the interpreter command is shown expanded at its call site with the script under it; with `--trace` unexecuted Python branches are pruned |
+| C++ (Gaudi) workflow | With `--trace`, Athena/Gaudi component steps (algorithms, tools, services, sequences) and their times, parsed from the auditor messages in the command output — no recompile needed |
 | Polyglot scripts | Shell/Python scripts such as `athena.py` and `rucio-tui`: the shell header is shown, then the command that re-executes the file with Python (expanded, at its line), then the Python body |
 | Dynamic targets | With `--trace`, `runpy.run_path`/`runpy.run_module` calls (e.g. `athena.py` running the job options) are followed to the script the line trace saw starting at the call site |
 | Traced sources | `source \`which x\`` / `source $(cmd)` / `source $var` are resolved to the file the trace saw sourced (bash records commands expanded) |
@@ -120,6 +121,7 @@ tags that appeared:
 | Tag | Meaning |
 |---|---|
 | `[function]` | function call (`call` location, then the `def` location on the next line) |
+| `[component]` | Gaudi/Athena C++ component step (algorithm, tool or service), from auditor messages |
 | `[script]` | script that was sourced or executed |
 | `[external]` / `[builtin]` / `[alias]` | external program / shell builtin / alias |
 | `[value]` | variable assignment (`name = value`) at the line it ran |
@@ -155,6 +157,95 @@ files outside it keep their full path. Up to two further header lines
 LCG release directory next to an Athena install area — so no location is
 repeated at full length. Paths under `ATLAS_LOCAL_ROOT_BASE` are shown
 relative to it.
+
+### C++ workflow (Gaudi auditors)
+
+With `--trace`, shflow scans the captured command output for Gaudi auditor
+messages and appends the C++ runtime as a subtree under the script that ran
+the framework (`athena.py`). Every audited component step — algorithm, tool,
+service or sequence — appears in the order and nesting the auditors saw,
+grouped by phase, with per-component times from the ChronoStatSvc exit
+report. Repeated per-event calls merge into one node with `×count`; the times
+are inclusive. This needs no recompile and no external tool.
+
+The zero-edit way is `shflow --trace --gaudi-auditors athena …`: shflow then
+runs the athena job with the auditors switched on itself (a small wrapper
+around `athena.py`, inside the Python line tracer), so the stock job options
+work unchanged. The auditors add monitoring to the traced job — NameAuditor
+prints two lines per component step, which is fine for configuration tests
+and small event counts but would flood a 10k-event reconstruction; for large
+jobs enable them in the job options instead, possibly ChronoAuditor only
+(times without the per-step tree):
+
+```python
+cfg.addAuditor(CompFactory.ChronoAuditor())   # creates the AuditorSvc
+cfg.addAuditor(CompFactory.NameAuditor())
+cfg.setAppProperty('AuditAlgorithms', True)
+cfg.setAppProperty('AuditServices', True)
+cfg.setAppProperty('AuditTools', True)
+cfg.addService(CompFactory.ChronoStatSvc(PrintEllapsedTime=True))  # wall clock
+```
+
+```text
+athena AuditorDemoConfig.py  ⏱ 9.21s 100%
+    └─ athena.py [script]  …  [python] ✔
+        ├─ … the shell header and the Python configuration tree …
+        └─ gaudi runtime (auditors) [block] ✔  ⏱ 141ms 2%
+            ├─ initialize [block] ✔  ⏱ 134ms 1%
+            │   ├─ CoreDumpSvc.initialize [component] ✔  ⏱ 3ms
+            │   └─ AthenaEventLoopMgr.initialize [component] ✔  ⏱ 131ms 1%
+            │       ├─ … StoreGateSvc.initialize [component] ✔  ⏱ 48ms
+            │       │   └─ …
+            │       ├─ AthMasterSeq.initialize [component] ✔  ⏱ 28ms
+            │       │   └─ AthAlgEvtSeq.initialize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:304 ✔
+            │       │       └─ … HelloWorld.initialize [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔  ⏱ 2ms
+            │       │       │       def /home/you/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:25
+            │       │           ├─ HelloWorld.HelloTool.initialize [component]  cfg :13 ✔
+            │       │           └─ ToolSvc.PublicHello.initialize [component] ✔
+            ├─ start [block] ✔
+            ├─ execute (10 events) [block] ✔  ⏱ 3ms
+            │   └─ AthMasterSeq.execute [component] ✔  ⏱ 3ms ×10
+            │       └─ … HelloWorld.execute [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔
+            │               def /home/you/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:75
+            ├─ stop [block] ✔
+            └─ finalize [block] ✔  ⏱ 3ms
+                └─ …
+```
+
+(Captured outputs: [`verification/athena-helloworld-injected-shflow.txt`](verification/athena-helloworld-injected-shflow.txt) — the stock job options with `--gaudi-auditors` — and [`verification/athena-helloworld-auditors-shflow.txt`](verification/athena-helloworld-auditors-shflow.txt) — auditors enabled in the job options.)
+
+`--no-gaudi` (or `SHFLOW_NO_GAUDI=1`) removes the subtree. If the auditors
+are not enabled but the output shows a Gaudi application ran, the tree says so
+with a `gaudi runtime (auditors not enabled; …)` row under `athena.py` — that
+is the reminder that the C++ part stays invisible until the job options add
+the recipe above. `--hide-functions` also matches component names, so
+`--hide-functions 'Ath*Seq'` hides the Athena sequences and
+`--hide-functions 'ToolSvc.*'` the public tools. Without NameAuditor, the
+ChronoStatSvc report alone still yields a flat component list with times. The
+time shown is the audited wall clock (`TimeElapsed`), falling back to CPU
+time (`Time User`), and the subtree covers the audited phases only: the C++
+library loading (and the Python imports) before the first audited component
+stays in the parent script node — most of a dbg-build `athena` startup lands
+there.
+
+Components carry two source locations:
+
+- **`cfg file:line`** — the Python line that created the component, matched
+  against the traced configuration (a `CompFactory.HelloAlg("HelloWorld", …)`
+  creation call, an `AthSequencer('AthMasterSeq', …)` sequence, or the
+  enclosing `HelloWorldCfg(flags)` function). `o` opens it in the Source tab.
+- **a `def` row** — the C++ method the step runs, read from the release's
+  debug info (`dbg` builds): the `*.components` registry maps the component
+  type to its library, and `nm` + `addr2line` give `Type::method`'s
+  `file:line` from the DWARF — `HelloWorld.execute` →
+  `def …/AthExHelloWorld/src/HelloAlg.cxx:75`. Set `SHFLOW_CPP_SRC` to your
+  athena checkout and the Source tab opens the actual file at that line; the
+  line numbers refer to the nightly's source revision, so a checkout on a
+  different commit may be a few lines off. `--no-cpp` (or `SHFLOW_NO_CPP=1`)
+  skips the lookup.
+
+Components whose creation line is not in the traced configuration and whose
+type is not in the registry (plain Gaudi services) show no location.
 
 ### Timing
 
@@ -250,13 +341,16 @@ and `--show-output` do not print it again: the Output tab already showed it.
 | `--executed-only` | Show only reached paths (default with `--trace`) |
 | `--all` | With `--trace`, also show unexecuted static branches |
 | `--main-flow` | Show only function calls, script sourcing and execution |
-| `--hide-functions NAMES` | Hide calls (with subtrees) to comma-separated names, classes or globs; repeatable |
+| `--hide-functions NAMES` | Hide calls (with subtrees) to comma-separated names, classes or globs; also matches Gaudi component names (`Ath*Seq`, `ToolSvc.*`); repeatable |
 | `--depth N` | Maximum depth (default 8) |
 | `--max-nodes N` | Maximum rendered nodes (default 250) |
 | `--format ascii\|mermaid\|json` | Output format (default `ascii`) |
 | `--no-color`, `--ascii` | No ANSI colors; ASCII-only connectors |
 | `--show-builtins` | Include `echo`, `printf`, `local`, … |
 | `--no-python` | Do not follow Python commands/scripts |
+| `--no-gaudi` | Do not add the Gaudi/Athena C++ workflow from auditor messages (needs `--trace`) |
+| `--gaudi-auditors` | With `--trace`, run athena jobs with the Gaudi auditors enabled, so the C++ workflow is captured without editing the job options |
+| `--no-cpp` | Do not look up C++ definition locations from the release debug info (component `def` rows) |
 | `--no-assignments` | Hide captured variable and argument values |
 | `--no-timing` | Hide times and the hotspot summary |
 | `--min-time SEC` | Hide node times below SEC seconds (default `0.001`) |
@@ -280,6 +374,10 @@ Environment variables:
 | `SHFLOW_LSP_SERVER`, `SHFLOW_LSP_ARGS` | Force one LSP executable and its arguments |
 | `SHFLOW_NO_LSP=1` | Disable the LSP |
 | `SHFLOW_PYTRACE_INCLUDE` | Colon-separated files/directories to line-trace even under skipped prefixes (e.g. a package in a venv's `site-packages`) |
+| `SHFLOW_NO_GAUDI=1` | Same as `--no-gaudi` |
+| `SHFLOW_GAUDI_AUDITORS=1` | Same as `--gaudi-auditors` |
+| `SHFLOW_CPP_SRC` | Athena checkout(s) to open C++ definitions from (colon-separated) |
+| `SHFLOW_NO_CPP=1` | Same as `--no-cpp` |
 
 ---
 
@@ -379,6 +477,7 @@ analysis and does not run anything.
 
 ```bash
 .venv/bin/python test_tui.py      # headless TUI tests (Textual Pilot)
+.venv/bin/python test_gaudi.py    # Gaudi auditor log parsing tests
 ./verify.sh                        # runs the verification commands (needs ATLAS setup)
 ```
 
@@ -394,10 +493,12 @@ saved outputs are in [`verification/`](verification/). Release notes are in
 | `shflow.py` | Snapshot loader, LSP client, AST extractor, resolver, timing, renderers |
 | `shflow_tui.py` | Textual TUI (`--tui`) |
 | `shflow_pytrace.py` | Records executed Python lines under `--trace` |
+| `shflow_gaudiinject.py` | Enables the Gaudi auditors in traced athena jobs (`--gaudi-auditors`) |
 | `Build-env.sh` | Builds `.venv` and `.lsp` (AlmaLinux 9) |
 | `setup.sh` | Older, simple dependency installer |
 | `requirements.txt` | Python dependencies |
 | `test_tui.py` | Headless TUI tests |
+| `test_gaudi.py` | Tests for the Gaudi auditor log parsing |
 | `verify.sh`, `verification/` | Verification script and captured output |
 | `TUI-design.md` | TUI research and design |
 | `Changes-20261201.md`, `Changes-20261130.md` | Change notes |

@@ -1,0 +1,396 @@
+shflow  ·  bash 5.1.8(1)-release  ·  LSP bash-language-server  ·  trace on
+…  =  /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/2026-12-12T2100/Athena/25.0.82/InstallArea/x86_64-el9-gcc15-dbg
+…2  =  /home/yesw/work/athena/Control/AthenaServices/src
+…3  =  /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/2026-12-12T2100/AthenaExternals/25.0.82/InstallArea/x86_64-el9-gcc15-dbg/lib/python3.13/site-packages/Gaudi
+
+athena AthExHelloWorld/HelloWorldConfig.py  ⏱ 7.47s 100%
+    └─ athena [script]  …/bin/athena:1 ✔
+        └─ "athena.py" -> athena.py [script]  …/bin/athena.py:1 ✔
+            ├─ date [external]  :8 ✔  ⏱ 61ms
+            ├─ athena_preload.sh [script]  …/bin/athena_preload.sh:1 ✔
+            │   ├─ if [ "1" = "1" ] || [ "1" = "true" ] ;  :47 ✔
+            │   │   └─ else  :63 ✔
+            │   │       └─ ld_preload("/cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/sw/lcg/releases/LCG_110_ATLAS_10/gperftools/2.18.1/x86_64-el9-gcc15-dbg/lib/libtcmalloc_minimal.so") [function]  call :65 ✔
+            │   │             def :22
+            │   │           └─ arguments ✔
+            │   │               └─ LD_PRELOAD = /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/2026-12-12T2100/Athena/25.0.82/InstallArea/x86_… [value]  :24 ✔
+            │   └─ if [ "1" = "1" ] || [ "1" = "true" ] ;  :124 ✔  ⏱ 62ms
+            │       ├─ $() [substitution]  :126 ✔  ⏱ 62ms
+            │       │   └─ /usr/bin/which libexcabort.so [external]  [which]  :126 ✔  ⏱ 62ms
+            │       ├─ EXCABORT_LIB = /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/2026-12-12T2100/Athena/25.0.82/InstallArea/x86_… [value]  :126 ✔
+            │       └─ ld_preload("/cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/2026-12-12T2100/Athena/25.0.82/InstallArea/x86_64-el9-gcc15-dbg/lib/libexcabort.so") [function]  call :132 ✔
+            │             def :22
+            │           └─ arguments ✔
+            │               └─ LD_PRELOAD = /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/2026-12-12T2100/Athena/25.0.82/InstallArea/x86_… [value]  :24 ✔
+            ├─ $() [substitution]  …/bin/athena.py:42 ✔  ⏱ 49ms
+            │   └─ $() [substitution]  :42 ✔  ⏱ 49ms
+            │       └─ which athena_preload.sh [external]  :42 ✔  ⏱ 49ms
+            ├─ $() [substitution]  :45 ✔  ⏱ 56ms
+            │   └─ which python [external]  :45 ✔  ⏱ 56ms
+            ├─ python_path = /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/sw/lcg/releases/LCG_110_ATLAS_10/Python/3.13.11… [value]  :45 ✔
+            └─ athena.py $@ [script]  :1  [python, re-executed by the shell header] ✔
+                ├─ enable_athenaCLI() [function]  call :87  [python] ✔
+                │     def …/python/AthenaCommon/AthOptionsParser.py:13
+                ├─ parse() [function]  call …/bin/athena.py:88  [python] ✔
+                │     def …/python/AthenaCommon/AthOptionsParser.py:275
+                │   ├─ getArgumentParser(legacy_args) [function]  call :290  [python] ✔
+                │   │     def :122
+                │   │   ├─ argparse.ArgumentParser [builtin]  :125 ✔
+                │   │   ├─ parser.add_argument_group 'Main options' [builtin]  :133 ✔
+                │   │   ├─ if __athenaCLI and legacy_args  :135 ✔
+                │   │   │   └─ g.add_argument 'scripts' [builtin]  :136 ✔
+                │   │   ├─ g.add_argument '-l', '--loglevel' [builtin]  :139 ✔
+                │   │   ├─ g.add_argument '--filesInput' [builtin]  :143 ✔
+                │   │   ├─ g.add_argument '--evtMax' [builtin]  :146 ✔
+                │   │   ├─ g.add_argument '--skipEvents' [builtin]  :149 ✔
+                │   │   ├─ g.add_argument '--nprocs' [builtin]  :152 ✔
+                │   │   ├─ g.add_argument '--threads' [builtin]  :155 ✔
+                │   │   ├─ g.add_argument '--concurrent-events' [builtin]  :158 ✔
+                │   │   ├─ g.add_argument '--CA' [builtin]  :161 ✔
+                │   │   ├─ g.add_argument '--config-only' [builtin]  :164 ✔
+                │   │   ├─ g.add_argument '--mtes' [builtin]  :167 ✔
+                │   │   ├─ g.add_argument '--mtes-channel' [builtin]  :170 ✔
+                │   │   ├─ g.add_argument '--mpi' [builtin]  :173 ✔
+                │   │   ├─ get_version() [function]  call :175  [python] ✔
+                │   │   │     def :48
+                │   │   │   └─ release_metadata() [function]  call :52  [python] ✔
+                │   │   │         def …/python/PyUtils/Helpers.py:114
+                │   │   │       └─ for cmake_path in os.environ['CMAKE_PREFIX_PATH'].split(os.pathsep)  :128 ✔
+                │   │   │           └─ ... output truncated ...
+                │   ├─ else  …/python/AthenaCommon/AthOptionsParser.py:323 ✔
+                │   │   └─ parser.parse_known_args args [builtin]  :323 ✔
+                │   ├─ set_environment(opts) [function]  call :341  [python] ✔
+                │   │     def :55
+                │   └─ check_tcmalloc(opts) [function]  call :342  [python] ✔
+                │         def :67
+                ├─ ROOTSetup() [function]  call …/bin/athena.py:92  [python] ✔
+                │     def …/python/PyUtils/Helpers.py:19
+                ├─ if opts.scripts  …/bin/athena.py:95 ✔
+                │   ├─ FindFile(os.path.expanduser(os.path.expandvars(opts.scripts[0])), path_list, os.R_OK) [function]  call :98  [python] ✔
+                │   │     def …/python/AthenaCommon/Utils/unixtools.py:20
+                │   └─ if file_path is not None  …/bin/athena.py:101 ✔
+                │       └─ f.readline [builtin]  :103 ✔
+                ├─ if 'LD_PRELOAD_ORIG' in os.environ  :122 ✔
+                │   └─ os.unsetenv 'LD_PRELOAD_ORIG' [builtin]  :124 ✔
+                ├─ try  :142 ✔
+                │   ├─ ctypes.cdll.LoadLibrary ctypes_find_library('c') [builtin]  :145 ✔
+                │   └─ libc.prctl 15, b'athena.py', 0, 0, 0 [builtin]  :146 ✔
+                ├─ if opts.CA  :163 ✔
+                │   ├─ try  :166 ✔
+                │   │   └─ if opts.scripts  :167 ✔
+                │   │       └─ if not opts.tracelevel  :168 ✔
+                │   │           └─ HelloWorldConfig.py opts.scripts[0] [script]  …/python/AthExHelloWorld/HelloWorldConfig.py:1  [python, runpy.run_path (trace)] ✔
+                │   │               └─ if __name__ == '__main__'  :63 ✔
+                │   │                   ├─ initConfigFlags() [function]  call :66  [python] ✔
+                │   │                   │     def …/python/AthenaConfiguration/AllConfigFlags.py:19
+                │   │                   │   ├─ AthConfigFlags.__init__() [function]  call :21  [python] ✔
+                │   │                   │   │     def …/python/AthenaConfiguration/AthConfigFlags.py:237
+                │   │                   │   ├─ AthConfigFlags.addFlag('Exec.OutputLevel', INFO) [function]  call …/python/AthenaConfiguration/AllConfigFlags.py:25  [python] ✔
+                │   │                   │   │     def …/python/AthenaConfiguration/AthConfigFlags.py:386
+                │   │                   │   │   ├─ AthConfigFlags._tryModify() [function]  call :387  [python] ✔
+                │   │                   │   │   │     def :492
+                │   │                   │   │   └─ CfgFlag.__init__(setDef, type, help) [function]  call :390  [python] ✔
+                │   │                   │   │         def :34
+                │   │                   │   │       └─ CfgFlag.set(default) [function]  call :43  [python] ✔
+                │   │                   │   │             def :46
+                │   │                   │   │           └─ else  :55 ✔
+                │   │                   │   │               └─ CfgFlag._validateType(self._value) [function]  call :57  [python] ✔
+                │   │                   │   │                     def :97
+                │   │                   │   ├─ Project.determine() [function]  call …/python/AthenaConfiguration/AllConfigFlags.py:176  [python] ✔
+                │   │                   │   │     def …/python/AthenaConfiguration/Enums.py:24
+                │   │                   │   ├─ isGaudiEnv() [function]  call …/python/AthenaConfiguration/AllConfigFlags.py:302  [python] ✔
+                │   │                   │   │     def …/python/AthenaConfiguration/AthConfigFlags.py:16
+                │   │                   │   │   └─ moduleExists('Gaudi') [function]  call :19  [python] ✔
+                │   │                   │   │         def …/python/PyUtils/moduleExists.py:13
+                │   │                   │   │       └─ importlib.util.find_spec modName [builtin]  :23 ✔
+                │   │                   │   └─ ... output truncated ...
+                │   │                   ├─ AthConfigFlags.fillFromArgs() [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:68  [python] ✔
+                │   │                   │     def …/python/AthenaConfiguration/AthConfigFlags.py:687
+                │   │                   │   ├─ AthConfigFlags._tryModify() [function]  call :697  [python, expanded above] ✔
+                │   │                   │   │     def :492
+                │   │                   │   ├─ if parser is None  :699 ✔
+                │   │                   │   │   └─ AthConfigFlags.parser() [function]  call :700  [python] ✔
+                │   │                   │   │         def :638
+                │   │                   │   │       └─ if self._parser is None  :639 ✔
+                │   │                   │   │           └─ AthConfigFlags.getArgumentParser() [function]  call :639  [python] ✔
+                │   │                   │   │                 def :627
+                │   │                   │   │               ├─ getArgumentParser() [function]  call :633  [python, expanded above] ✔
+                │   │                   │   │               │     def …/python/AthenaCommon/AthOptionsParser.py:122
+                │   │                   │   │               └─ parser.add_argument '---' [builtin]  …/python/AthenaConfiguration/AthConfigFlags.py:634 ✔
+                │   │                   │   └─ parser.parse_known_args argList [builtin]  :719 ✔
+                │   │                   ├─ AthConfigFlags.lock() [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:69  [python] ✔
+                │   │                   │     def …/python/AthenaConfiguration/AthConfigFlags.py:482
+                │   │                   │   └─ if not self._locked  :483 ✔
+                │   │                   │       └─ if self._args is None and self._parser is not None  :485 ✔
+                │   │                   │           └─ AthConfigFlags.fillFromArgs() [function]  call :485  [python, expanded above] ✔
+                │   │                   │                 def :687
+                │   │                   ├─ MainServicesCfg(flags) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:71  [python] ✔
+                │   │                   │     def …/python/AthenaConfiguration/MainServicesConfig.py:367
+                │   │                   │   ├─ AppMgrCfg(flags) [function]  call :389  [python] ✔
+                │   │                   │   │     def :7
+                │   │                   │   │   ├─ ComponentAccumulator.__init__() [function]  call :11  [python] ✔
+                │   │                   │   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:81
+                │   │                   │   │   │   ├─ isComponentAccumulatorCfg() [function]  call :84  [python] ✔
+                │   │                   │   │   │   │     def …/python/AthenaConfiguration/ComponentFactory.py:9
+                │   │                   │   │   │   └─ shortCallStack() [function]  call …/python/AthenaConfiguration/ComponentAccumulator.py:124  [python] ✔
+                │   │                   │   │   │         def …/python/AthenaConfiguration/DebuggingContext.py:29
+                │   │                   │   │   ├─ ComponentAccumulator.setAsTopLevel() [function]  call …/python/AthenaConfiguration/MainServicesConfig.py:12  [python] ✔
+                │   │                   │   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:129
+                │   │                   │   │   ├─ ComponentAccumulator.setAppProperty('AuditAlgorithms', True) [function]  call …/python/AthenaConfiguration/MainServicesConfig.py:15  [python] ✔
+                │   │                   │   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:759
+                │   │                   │   │   └─ topSeq.getFullJobOptName [builtin]  …/python/AthenaConfiguration/MainServicesConfig.py:20 ✔
+                │   │                   │   ├─ addMainSequences(flags, cfg) [function]  call :392  [python] ✔
+                │   │                   │   │     def :297
+                │   │                   │   │   ├─ ComponentAccumulator.getSequence() [function]  call :300  [python] ✔
+                │   │                   │   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:358
+                │   │                   │   │   ├─ ComponentAccumulator.addSequence(AthSequencer('AthAlgEvtSeq', Sequential=True, StopOverride=True)) [function]  call …/python/AthenaConfiguration/MainServicesConfig.py:304  [python] ✔
+                │   │                   │   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:323
+                │   │                   │   │   │   ├─ isSequence(newseq) [function]  call :326  [python] ✔
+                │   │                   │   │   │   │     def …/python/AthenaCommon/CFElements.py:74
+                │   │                   │   │   │   └─ ... output truncated ...
+                │   │                   ├─ HelloWorldCfg(flags) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:72  [python] ✔
+                │   │                   │     def :28
+                │   │                   │   ├─ ComponentAccumulator.__init__() [function]  call :29  [python, expanded above] ✔
+                │   │                   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:81
+                │   │                   │   ├─ HelloWorldToolCfg(flags) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:52  [python] ✔
+                │   │                   │   │     def :8
+                │   │                   │   │   ├─ ComponentAccumulator.__init__() [function]  call :9  [python, expanded above] ✔
+                │   │                   │   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:81
+                │   │                   │   │   └─ ComponentAccumulator.setPrivateTools(CompFactory.HelloTool(name, **kwargs)) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:13  [python] ✔
+                │   │                   │   │         def …/python/AthenaConfiguration/ComponentAccumulator.py:364
+                │   │                   │   ├─ ComponentAccumulator.popToolsAndMerge(HelloWorldToolCfg(flags)) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:51  [python] ✔
+                │   │                   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:400
+                │   │                   │   │   ├─ other.popPrivateTools [builtin]  :407 ✔
+                │   │                   │   │   └─ ComponentAccumulator.merge(other) [function]  call :408  [python, expanded above] ✔
+                │   │                   │   │         def :779
+                │   │                   │   ├─ HelloWorldPublicToolCfg(flags) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:55  [python] ✔
+                │   │                   │   │     def :17
+                │   │                   │   │   ├─ ComponentAccumulator.__init__() [function]  call :18  [python, expanded above] ✔
+                │   │                   │   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:81
+                │   │                   │   │   └─ ComponentAccumulator.addPublicTool(tool) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:24  [python, expanded above] ✔
+                │   │                   │   │         def …/python/AthenaConfiguration/ComponentAccumulator.py:613
+                │   │                   │   ├─ ComponentAccumulator.getPrimaryAndMerge(HelloWorldPublicToolCfg(flags)) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:54  [python] ✔
+                │   │                   │   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:647
+                │   │                   │   │   └─ ... output truncated ...
+                │   │                   ├─ ComponentAccumulator.merge(HelloWorldCfg(flags)) [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:72  [python, expanded above] ✔
+                │   │                   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:779
+                │   │                   ├─ ComponentAccumulator.run() [function]  call …/python/AthExHelloWorld/HelloWorldConfig.py:75  [python] ✔
+                │   │                   │     def …/python/AthenaConfiguration/ComponentAccumulator.py:1110
+                │   │                   │   ├─ sys.stdout.flush [builtin]  :1132 ✔
+                │   │                   │   ├─ allowPtrace() [function]  call :1139  [python] ✔
+                │   │                   │   │     def …/python/AthenaCommon/Debugging.py:68
+                │   │                   │   │   ├─ f.readline [builtin]  :84 ✔
+                │   │                   │   │   └─ libc.prctl 1499557217, 18446744073709551615 [builtin]  :92 ✔
+                │   │                   │   ├─ checkSequenceConsistency(self._sequence) [function]  call …/python/AthenaConfiguration/ComponentAccumulator.py:1141  [python] ✔
+                │   │                   │   │     def …/python/AthenaCommon/CFElements.py:56
+                │   │                   │   │   └─ seq.getName [builtin]  :71 ✔
+                │   │                   │   ├─ ComponentAccumulator.createApp() [function]  call …/python/AthenaConfiguration/ComponentAccumulator.py:1143  [python] ✔
+                │   │                   │   │     def :970
+                │   │                   │   │   ├─ ROOTSetup() [function]  call :973  [python, expanded above] ✔
+                │   │                   │   │   │     def …/python/PyUtils/Helpers.py:19
+                │   │                   │   │   ├─ ComponentAccumulator.gatherProps() [function]  call …/python/AthenaConfiguration/ComponentAccumulator.py:981  [python] ✔
+                │   │                   │   │   │     def :1014
+                │   │                   │   │   │   ├─ for svc in self._services  :1020 ✔
+                │   │                   │   │   │   │   ├─ svc.getFullJobOptName [builtin]  :1022 ✔
+                │   │                   │   │   │   │   ├─ svc.getFullJobOptName [builtin]  :1024 ✔
+                │   │                   │   │   │   │   └─ if svc.getFullJobOptName() in self._servicesToCreate  :1024 ✔
+                │   │                   │   │   │   │       └─ svc.getFullJobOptName [builtin]  :1025 ✔
+                │   │                   │   │   │   └─ ... output truncated ...
+                │   │                   └─ sys.exit cfg.run().isFailure() [builtin]  …/python/AthExHelloWorld/HelloWorldConfig.py:75 ✔
+                │   ├─ what(exitcode) [function]  call …/bin/athena.py:186  [python] ✔
+                │   │     def …/python/AthenaCommon/ExitCodes.py:73
+                │   └─ sys.exit exitcode [builtin]  …/bin/athena.py:187 ✔
+                └─ gaudi runtime (auditors) [block] ✔  ⏱ 101ms 1%
+                    ├─ initialize [block] ✔  ⏱ 94ms 1%
+                    │   ├─ CoreDumpSvc.initialize [component] ✔  ⏱ 2ms
+                    │   │     def …2/CoreDumpSvc.cxx:311
+                    │   ├─ AthEnvironmentSvc.initialize [component] ✔
+                    │   │     def /tmp/opencode/athena-run/Control/AthenaServices/src/AthEnvironmentSvc.cxx:20
+                    │   ├─ AppMgrRunable.initialize [component] ✔
+                    │   └─ AthenaEventLoopMgr.initialize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:462 ✔  ⏱ 92ms 1%
+                    │         def …2/AthenaEventLoopMgr.cxx:126
+                    │       ├─ EventDataSvc.initialize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:100 ✔
+                    │       │   └─ EventPersistencySvc.initialize [component] ✔
+                    │       ├─ TimelineSvc.initialize [component] ✔
+                    │       ├─ AthMasterSeq.initialize [component]  cfg :10 ✔  ⏱ 19ms
+                    │       │   ├─ AthAlgEvtSeq.initialize [component]  cfg :304 ✔  ⏱ 17ms
+                    │       │   │   ├─ AthBeginSeq.initialize [component]  cfg :307 ✔
+                    │       │   │   │   ├─ BeginIncFiringAlg.initialize [component]  cfg :334 ✔
+                    │       │   │   │   │     def …2/AthIncFirerAlg.cxx:15
+                    │       │   │   │   ├─ AlgExecStateSvc.initialize [component] ✔
+                    │       │   │   │   └─ IncidentProcAlg1.initialize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:337 ✔
+                    │       │   │   ├─ AthAllAlgSeq.initialize [component]  cfg :308 ✔  ⏱ 15ms
+                    │       │   │   │   ├─ AthCondSeq.initialize [component]  cfg :311 ✔
+                    │       │   │   │   └─ AthAlgSeq.initialize [component]  cfg :310 ✔  ⏱ 15ms
+                    │       │   │   │       └─ HelloWorld.initialize [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔  ⏱ 1ms
+                    │       │   │   │             def /home/yesw/work/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:25
+                    │       │   │   │           ├─ ToolSvc.initialize [component] ✔
+                    │       │   │   │           ├─ HelloWorld.HelloTool.initialize [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:13 ✔
+                    │       │   │   │           └─ ToolSvc.PublicHello.initialize [component] ✔
+                    │       │   │   └─ ... output truncated ...
+                    │       │   ├─ AthOutSeq.initialize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:305 ✔
+                    │       │   ├─ EndAlgorithmsFiringAlg.initialize [component]  cfg :347 ✔
+                    │       │   │     def …2/AthIncFirerAlg.cxx:15
+                    │       │   └─ IncidentProcAlg3.initialize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:350 ✔
+                    │       ├─ StoreGateSvc.initialize [component] ✔  ⏱ 37ms
+                    │       │   └─ StoreGateSvc_Impl.initialize [component] ✔  ⏱ 36ms
+                    │       │       ├─ ClassIDSvc.initialize [component]  cfg :395 ✔  ⏱ 9ms
+                    │       │       │     def /home/yesw/work/athena/Control/CLIDComps/src/ClassIDSvc.cxx:220
+                    │       │       └─ ProxyProviderSvc.initialize [component] ✔
+                    │       │             def /home/yesw/work/athena/Control/SGComps/src/ProxyProviderSvc.cxx:64
+                    │       ├─ HistogramDataSvc.initialize [component] ✔
+                    │       │   └─ HistogramPersistencySvc.initialize [component] ✔
+                    │       └─ Athena::ConditionsCleanerSvc.initialize [component] ✔
+                    ├─ start [block] ✔
+                    │   ├─ JobOptionsSvc.start [component] ✔
+                    │   ├─ MessageSvc.start [component]  cfg …/python/AthenaCommon/AthOptionsParser.py:119 ✔
+                    │   ├─ AuditorSvc.start [component]  cfg …/python/AthenaConfiguration/ComponentAccumulator.py:608 ✔
+                    │   ├─ CoreDumpSvc.start [component] ✔
+                    │   │     def …2/CoreDumpSvc.cxx:344
+                    │   ├─ AthEnvironmentSvc.start [component] ✔
+                    │   ├─ AppMgrRunable.start [component] ✔
+                    │   ├─ IncidentSvc.start [component] ✔
+                    │   ├─ AlgContextSvc.start [component] ✔
+                    │   ├─ ChronoStatSvc.start [component] ✔
+                    │   ├─ EventPersistencySvc.start [component] ✔
+                    │   ├─ EventDataSvc.start [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:100 ✔
+                    │   ├─ TimelineSvc.start [component] ✔
+                    │   ├─ AlgExecStateSvc.start [component] ✔
+                    │   ├─ ToolSvc.start [component] ✔
+                    │   │   ├─ HelloWorld.HelloTool.start [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:13 ✔
+                    │   │   └─ ToolSvc.PublicHello.start [component] ✔
+                    │   ├─ ClassIDSvc.start [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:395 ✔
+                    │   ├─ ProxyProviderSvc.start [component] ✔
+                    │   ├─ StoreGateSvc.start [component] ✔
+                    │   ├─ HistogramPersistencySvc.start [component] ✔
+                    │   ├─ HistogramDataSvc.start [component] ✔
+                    │   ├─ Athena::ConditionsCleanerSvc.start [component] ✔
+                    │   └─ AthenaEventLoopMgr.start [component]  cfg :462 ✔
+                    │       └─ AthMasterSeq.start [component]  cfg :10 ✔
+                    │           ├─ AthAlgEvtSeq.start [component]  cfg :304 ✔
+                    │           │   ├─ AthBeginSeq.start [component]  cfg :307 ✔
+                    │           │   │   ├─ BeginIncFiringAlg.start [component]  cfg :334 ✔
+                    │           │   │   └─ IncidentProcAlg1.start [component]  cfg :337 ✔
+                    │           │   ├─ AthAllAlgSeq.start [component]  cfg :308 ✔
+                    │           │   │   ├─ AthCondSeq.start [component]  cfg :311 ✔
+                    │           │   │   └─ AthAlgSeq.start [component]  cfg :310 ✔
+                    │           │   │       └─ HelloWorld.start [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔
+                    │           │   └─ AthEndSeq.start [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:325 ✔
+                    │           │       ├─ EndIncFiringAlg.start [component]  cfg :340 ✔
+                    │           │       └─ IncidentProcAlg2.start [component]  cfg :343 ✔
+                    │           ├─ AthOutSeq.start [component]  cfg :305 ✔
+                    │           ├─ EndAlgorithmsFiringAlg.start [component]  cfg :347 ✔
+                    │           └─ IncidentProcAlg3.start [component]  cfg :350 ✔
+                    ├─ execute (10 events) [block] ✔  ⏱ 3ms
+                    │   └─ AthMasterSeq.execute [component]  cfg :10 ✔  ⏱ 3ms ×10
+                    │       ├─ AthAlgEvtSeq.execute [component]  cfg :304 ✔  ⏱ 3ms ×10
+                    │       │   ├─ AthBeginSeq.execute [component]  cfg :307 ✔  ⏱ 1ms ×10
+                    │       │   │   ├─ BeginIncFiringAlg.execute [component]  cfg :334 ✔
+                    │       │   │   │     def …2/AthIncFirerAlg.cxx:26
+                    │       │   │   └─ IncidentProcAlg1.execute [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:337 ✔
+                    │       │   ├─ AthAllAlgSeq.execute [component]  cfg :308 ✔  ⏱ 1ms ×10
+                    │       │   │   ├─ AthCondSeq.execute [component]  cfg :311 ✔
+                    │       │   │   └─ AthAlgSeq.execute [component]  cfg :310 ✔
+                    │       │   │       └─ HelloWorld.execute [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔
+                    │       │   │             def /home/yesw/work/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:75
+                    │       │   └─ AthEndSeq.execute [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:325 ✔
+                    │       │       ├─ EndIncFiringAlg.execute [component]  cfg :340 ✔
+                    │       │       │     def …2/AthIncFirerAlg.cxx:26
+                    │       │       └─ IncidentProcAlg2.execute [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:343 ✔
+                    │       ├─ AthOutSeq.execute [component]  cfg :305 ✔
+                    │       ├─ EndAlgorithmsFiringAlg.execute [component]  cfg :347 ✔
+                    │       │     def …2/AthIncFirerAlg.cxx:26
+                    │       └─ IncidentProcAlg3.execute [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:350 ✔
+                    ├─ stop [block] ✔
+                    │   ├─ AthenaEventLoopMgr.stop [component]  cfg :462 ✔
+                    │   │   └─ AthMasterSeq.stop [component]  cfg :10 ✔
+                    │   │       ├─ AthAlgEvtSeq.stop [component]  cfg :304 ✔
+                    │   │       │   ├─ AthBeginSeq.stop [component]  cfg :307 ✔
+                    │   │       │   │   ├─ BeginIncFiringAlg.stop [component]  cfg :334 ✔
+                    │   │       │   │   └─ IncidentProcAlg1.stop [component]  cfg :337 ✔
+                    │   │       │   ├─ AthAllAlgSeq.stop [component]  cfg :308 ✔
+                    │   │       │   │   ├─ AthCondSeq.stop [component]  cfg :311 ✔
+                    │   │       │   │   └─ AthAlgSeq.stop [component]  cfg :310 ✔
+                    │   │       │   │       └─ HelloWorld.stop [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔
+                    │   │       │   └─ AthEndSeq.stop [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:325 ✔
+                    │   │       │       ├─ EndIncFiringAlg.stop [component]  cfg :340 ✔
+                    │   │       │       └─ IncidentProcAlg2.stop [component]  cfg :343 ✔
+                    │   │       ├─ AthOutSeq.stop [component]  cfg :305 ✔
+                    │   │       ├─ EndAlgorithmsFiringAlg.stop [component]  cfg :347 ✔
+                    │   │       └─ IncidentProcAlg3.stop [component]  cfg :350 ✔
+                    │   ├─ Athena::ConditionsCleanerSvc.stop [component] ✔
+                    │   ├─ HistogramDataSvc.stop [component] ✔
+                    │   ├─ HistogramPersistencySvc.stop [component] ✔
+                    │   ├─ StoreGateSvc.stop [component] ✔
+                    │   ├─ ProxyProviderSvc.stop [component] ✔
+                    │   ├─ ClassIDSvc.stop [component]  cfg :395 ✔
+                    │   ├─ ToolSvc.stop [component] ✔
+                    │   │   ├─ HelloWorld.HelloTool.stop [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:13 ✔
+                    │   │   └─ ToolSvc.PublicHello.stop [component] ✔
+                    │   ├─ AlgExecStateSvc.stop [component] ✔
+                    │   ├─ TimelineSvc.stop [component] ✔
+                    │   └─ EventDataSvc.stop [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:100 ✔
+                    └─ finalize [block] ✔  ⏱ 3ms
+                        ├─ AthenaEventLoopMgr.finalize [component]  cfg :462 ✔
+                        │     def …2/AthenaEventLoopMgr.cxx:380
+                        │   └─ AthMasterSeq.finalize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:10 ✔
+                        │       ├─ AthAlgEvtSeq.finalize [component]  cfg :304 ✔
+                        │       │   ├─ AthBeginSeq.finalize [component]  cfg :307 ✔
+                        │       │   │   ├─ BeginIncFiringAlg.finalize [component]  cfg :334 ✔
+                        │       │   │   └─ IncidentProcAlg1.finalize [component]  cfg :337 ✔
+                        │       │   ├─ AthAllAlgSeq.finalize [component]  cfg :308 ✔
+                        │       │   │   ├─ AthCondSeq.finalize [component]  cfg :311 ✔
+                        │       │   │   └─ AthAlgSeq.finalize [component]  cfg :310 ✔
+                        │       │   │       └─ HelloWorld.finalize [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔
+                        │       │   │             def /home/yesw/work/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:99
+                        │       │   └─ AthEndSeq.finalize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:325 ✔
+                        │       │       ├─ EndIncFiringAlg.finalize [component]  cfg :340 ✔
+                        │       │       └─ IncidentProcAlg2.finalize [component]  cfg :343 ✔
+                        │       ├─ AthOutSeq.finalize [component]  cfg :305 ✔
+                        │       ├─ EndAlgorithmsFiringAlg.finalize [component]  cfg :347 ✔
+                        │       └─ IncidentProcAlg3.finalize [component]  cfg :350 ✔
+                        ├─ StoreGateSvc.finalize [component] ✔
+                        ├─ Athena::ConditionsCleanerSvc.finalize [component] ✔
+                        ├─ ProxyProviderSvc.finalize [component] ✔
+                        ├─ ClassIDSvc.finalize [component]  cfg :395 ✔
+                        │     def /home/yesw/work/athena/Control/CLIDComps/src/ClassIDSvc.cxx:255
+                        ├─ ToolSvc.finalize [component] ✔
+                        │   ├─ ToolSvc.PublicHello.finalize [component] ✔
+                        │   └─ HelloWorld.HelloTool.finalize [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:13 ✔
+                        ├─ AlgExecStateSvc.finalize [component] ✔
+                        ├─ TimelineSvc.finalize [component] ✔
+                        ├─ EventDataSvc.finalize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:100 ✔
+                        ├─ EventPersistencySvc.finalize [component] ✔
+                        ├─ AlgContextSvc.finalize [component] ✔
+                        ├─ IncidentSvc.finalize [component] ✔
+                        ├─ AppMgrRunable.finalize [component] ✔
+                        ├─ AthEnvironmentSvc.finalize [component] ✔
+                        ├─ CoreDumpSvc.finalize [component] ✔
+                        │     def …2/CoreDumpSvc.cxx:352
+                        ├─ HistogramDataSvc.finalize [component] ✔
+                        ├─ HistogramPersistencySvc.finalize [component] ✔
+                        ├─ ChronoStatSvc.finalize [component] ✔  ⏱ 1ms
+                        └─ AuditorSvc.finalize [component]  cfg …/python/AthenaConfiguration/ComponentAccumulator.py:608 ✔
+
+440 nodes  ·  0 dynamic  ·  0 unresolved
+legend
+  [function]      shell/Python function call (call site, then definition)
+  [script]        script that was sourced or executed
+  [external]      external program
+  [builtin]       shell builtin
+  [component]     Gaudi/Athena C++ component step (algorithm, tool or service), from auditor messages; `cfg` marks the Python line that created it
+  [value]         variable assignment (name = value) at the line it ran
+  [substitution]  command substitution $( ... )
+  [block]         other grouped commands
+
+hotspots (exclusive time per command)  ·  total 7.47s
+     6.41s   86%  exec env -u PYTHONHOME /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc1…  /tmp/shflow.TWc7Ui/shims/python:53
+     544ms    7%  exit 0  /usr/bin/ldd:189
+      69ms    1%  basename /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/2026-12-…  …/bin/athena_preload.sh:131
+      62ms    1%  exec /cvmfs/atlas-nightlies.cern.ch/repo/sw/main_Athena_x86_64-el9-gcc15-dbg/sw/lcg/relea…  …/bin/athena.py:46
+      62ms    1%  /usr/bin/which libexcabort.so  …/bin/athena_preload.sh:126
+      61ms    1%  date  …/bin/athena.py:8
+      56ms    1%  which python  …/bin/athena.py:45
+      50ms    1%  exec athena.py AthExHelloWorld/HelloWorldConfig.py  …/bin/athena:12
+  10 traced command(s) without a source file (child shells) are folded into the previous command
+
