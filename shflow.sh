@@ -41,13 +41,16 @@
 #   SHFLOW_LSP_ARGS      LSP server arguments (default: "start" for bashls,
 #                        "server" for shuck)
 #   SHFLOW_NO_LSP=1      disable LSP and use AST-only analysis
+#   SHFLOW_PYTRACE_INCLUDE  colon-separated files/directories to line-trace
+#                        even under skipped prefixes (e.g. venv
+#                        site-packages)
 #
 # The shell function must run in the current shell: a child process cannot see
 # non-exported functions, aliases, or variables. Aliases are fully supported:
 # an alias entry command is re-parsed before execution (aliases expand at
 # parse time, never from "$@"), and the analysis expands alias bodies.
 
-SHFLOW_VERSION=20261215-r01
+SHFLOW_VERSION=20261217-r01
 
 if [ -n "${BASH_SOURCE:-}" ]; then
     SHFLOW_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

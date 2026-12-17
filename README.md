@@ -279,6 +279,7 @@ Environment variables:
 | `SHFLOW_BASH_LSP` / `SHFLOW_ZSH_LSP` | Override `bash-language-server` / `shuck` |
 | `SHFLOW_LSP_SERVER`, `SHFLOW_LSP_ARGS` | Force one LSP executable and its arguments |
 | `SHFLOW_NO_LSP=1` | Disable the LSP |
+| `SHFLOW_PYTRACE_INCLUDE` | Colon-separated files/directories to line-trace even under skipped prefixes (e.g. a package in a venv's `site-packages`) |
 
 ---
 
@@ -368,7 +369,7 @@ analysis and does not run anything.
 - Only assignments written in the script text are shown (not `read`, `eval` or loop variables); repeated assignments at one line show the last value.
 - Aliases and functions are captured from the current shell, not from child or remote shells.
 - Cross-interpreter tracing is best effort (Bash children via `BASH_ENV`/`SHELLOPTS`, Zsh children via `ZDOTDIR`; `python`/`python3` started by name go through `PATH` shims that record executed lines).
-- Python started by absolute path (for example `rucio-tui`'s `$myDir/python3 -I`) cannot be line-traced; it is shown statically, marked `static only`, with all branches.
+- Python started by absolute path (for example `rucio-tui`'s `$myDir/python3 -I`) cannot be line-traced; it is shown statically, marked `static only`, with all branches. Launchers should call bare `python3` with their own `bin` dir on `PATH` (after any shflow shim) so the `PATH` shim wraps it. Code under skipped prefixes (a venv's `lib/python*/site-packages`) is only traced when listed in `SHFLOW_PYTRACE_INCLUDE`.
 - The chart is a workflow tree, not a data-flow or side-effect analysis.
 - Very large workflows are truncated by `--depth` and `--max-nodes`.
 
