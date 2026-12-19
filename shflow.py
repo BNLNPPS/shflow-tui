@@ -4152,11 +4152,29 @@ def iter_nodes(node: Node):
         yield from iter_nodes(edge.target)
 
 
+def _cpp_node_depth(root: Node) -> Optional[int]:
+    """Deepest workflow depth of a [cpp]/[native]/[component] node, if any."""
+    deepest: Optional[int] = None
+
+    def walk(node: Node, depth: int) -> None:
+        nonlocal deepest
+        if node.kind in ("cpp", "native", "component"):
+            if deepest is None or depth > deepest:
+                deepest = depth
+        for edge in node.children:
+            walk(edge.target, depth + 1)
+
+    walk(root, 0)
+    return deepest
+
+
 TAG_INFO = {
     "function": "shell/Python function call (call site, then definition)",
     "script": "script that was sourced or executed",
     "external": "external program",
     "builtin": "shell builtin",
+    "cpp": "C++ call made through cppyy (fallback; count, total time)",
+    "native": "C++ call seen by the Frida C hook (primary C++ trace)",
     "alias": "shell alias",
     "dynamic": "target only known at run time",
     "unresolved": "could not be resolved",
@@ -4271,6 +4289,9 @@ class Renderer:
             "script": "blue",
             "external": "yellow",
             "builtin": "green",
+            "cpp": "magenta",
+            "component": "cyan",
+            "native": "yellow",
             "alias": "magenta",
             "assign": "green",
             "branch": "dim",
@@ -4402,6 +4423,18 @@ class Renderer:
             detail = f"  [{node.detail}]" if node.detail else ""
             args = f" {truncate(node.args, 200)}" if node.args and node.detail.startswith("python") else ""
             return self._source_prefix(node) + self._c(node.name + args, "blue") + self._c(" [script]", "dim") + self._file_suffix(node) + detail + self._mark(node)
+        if node.kind in ("cpp", "component", "native"):
+            text = f"{node.name} {node.args}".rstrip()
+            detail = f"  {truncate(node.detail, 160)}" if node.detail else ""
+            if node.kind == "cpp" and node.file and node.detail == "Python code outside the static tree":
+                shown = self._short_path(node.file)
+                self.last_file = shown
+                location = f"  {shown}:{node.line}" if node.line else f"  {shown}"
+            else:
+                location = self._file_suffix(node)
+                if not location and node.call_file:
+                    location = f"  {self._loc(node.call_file, node.call_line)}"
+            return self._c(text, self._kind_color(node.kind)) + self._c(f" [{node.kind}]", "dim") + detail + location + self._mark(node)
         if node.kind == "branch":
             return self._c(node.name, "dim") + self._c(self.tag_text(node), "dim") + self._file_suffix(node) + self._mark(node)
         if node.kind == "assign":
@@ -4451,6 +4484,29 @@ class Renderer:
             if file and line:
                 where += f":{line}"
             lines.append(f"  {format_seconds(seconds):>8} {share}{times}  {truncate(cmd, 90)}{where}")
+        return lines
+
+    def component_lines(self, reports: list[dict[str, Any]], plain: bool = False) -> list[str]:
+        """PerfMonMT component costs as a separate report, not a call tree."""
+        def heading(text: str) -> str:
+            return text if plain else self._c(text, "bold")
+
+        lines: list[str] = []
+        for report in reports:
+            lines.append(heading(f"components (PerfMonMT CPU time)  ·  {report['name']}"))
+            for step in report.get("steps", []):
+                total = step.get("total", len(step.get("rows", [])))
+                lines.append(f"  {step['name']}  ({total} components)")
+                for row in step.get("rows", []):
+                    count = row.get("count", "?")
+                    cpu = row.get("cpu_ms", 0.0)
+                    lines.append(
+                        f"    {cpu:8.1f} ms  ×{count}  {truncate(row.get('name', ''), 90)}"
+                    )
+                more = step.get("more", 0)
+                if more:
+                    lines.append(f"    ... {more} more")
+            lines.append("")
         return lines
 
     @staticmethod
@@ -4734,12 +4790,30 @@ def main(argv: Optional[list[str]] = None) -> int:
             annotate_times(root, trace)
             root.time = total_time
 
+    components: list[dict[str, Any]] = []
+    if trace is not None or os.environ.get("SHFLOW_PERFMON"):
+        import shflow_cpp
+
+        shflow_cpp.attach(root, args.snapshot, snapshot.cwd, Node, snapshot.variables)
+        analyzer.node_count = count_nodes(root)
+        components = shflow_cpp.load_perfmon(args.snapshot, snapshot.cwd)
+
     root_path = snapshot.variables.get("ATLAS_LOCAL_ROOT_BASE") or snapshot.cwd
+    render_max_depth = args.depth
+    render_max_nodes = args.max_nodes
+    cpp_depth = _cpp_node_depth(root)
+    if cpp_depth is not None:
+        # Make sure the C++ calls placed in the workflow are visible even
+        # when the default depth/node cap would stop above them.
+        render_max_depth = max(render_max_depth, cpp_depth + 1)
+        # The renderer divides the node budget fairly between siblings, so a
+        # deeper subtree needs some headroom above its raw node count.
+        render_max_nodes = max(render_max_nodes, min(20000, count_nodes(root) * 4))
     renderer = Renderer(
         color=not args.no_color,
         ascii_only=args.ascii,
-        max_depth=args.depth,
-        max_nodes=args.max_nodes,
+        max_depth=render_max_depth,
+        max_nodes=render_max_nodes,
         root=root_path,
     )
 
@@ -4773,6 +4847,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             title=f"{snapshot.shell} {snapshot.shell_version}  ·  LSP {lsp.backend if lsp.started and not lsp.disabled else 'unavailable'}  ·  trace {'on' if trace is not None else 'off'}",
             command=read_text(Path(args.snapshot) / "command.txt").strip(),
             expand_depth=min(args.depth, 4),
+            components=components,
         ).run()
         lsp.close()
         # The Output tab already displayed the text; do not reprint it to the
@@ -4838,6 +4913,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                     f"  {trace.hotspot_folded} traced command(s) without a source file (child shells) "
                     "are folded into the previous command", "dim"))
             print()
+    if components:
+        for row in renderer.component_lines(components):
+            print(row)
     emit_command_output(args, snapshot, allow_stdout=True)
     lsp.close()
     return 0

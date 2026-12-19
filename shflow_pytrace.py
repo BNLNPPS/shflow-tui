@@ -13,6 +13,11 @@ import os
 import runpy
 import sys
 
+# cppyy boundary tracing; imported before sys.path[0] is replaced below.
+cpp = None
+if hasattr(sys, "monitoring"):
+    import shflow_cpp as cpp
+
 out = os.environ.get("SHFLOW_PYTRACE_FILE")
 module = None
 if sys.argv[1] == "-m":
@@ -63,17 +68,80 @@ seen = set()
 # such as runpy.run_path(...) started executing right after its call site.
 order = []
 
+# Per-line first/last monotonic timestamps and the currently executing
+# (file, line) marker.  The analyzer uses these to place C++ calls at the
+# position they really ran in the workflow tree; the marker is also read by
+# the Frida native hook from shared memory.
+line_times = {}
+line_stacks = {}
+file_ids = {}
+file_list = []
+tokens = {}
+_marker = None
+_last_marker = None
+import time
 
-def _record(name, line):
+if hasattr(time, "monotonic"):
+    _now = time.monotonic
+else:
+    _now = time.time
+
+
+def _file_id(name):
+    key = name if os.path.isabs(name) else os.path.abspath(name)
+    fid = file_ids.get(key)
+    if fid is None:
+        fid = len(file_list)
+        file_ids[key] = fid
+        file_list.append(key)
+    return fid
+
+
+def _set_marker(name, line):
+    global _last_marker
+    if _marker is None:
+        return
+    key = (name, line)
+    token = tokens.get(key)
+    if token is None:
+        token = (_file_id(name) << 20) | (int(line) & 0xfffff)
+        tokens[key] = token
+    if token != _last_marker:
+        try:
+            _marker.value = token
+        except Exception:
+            return
+        _last_marker = token
+
+
+def _record(name, line, frame=None):
     key = (name, line)
     if key not in seen:
         seen.add(key)
         order.append(key)
+        if frame is not None:
+            frames = []
+            outer = frame.f_back
+            while outer is not None and len(frames) < 24:
+                code = outer.f_code
+                cname = code.co_filename
+                if not cname.startswith("<"):
+                    frames.append([cname if os.path.isabs(cname) else os.path.abspath(cname),
+                                   code.co_firstlineno, code.co_name, outer.f_lineno])
+                outer = outer.f_back
+            line_stacks[key] = frames
+    ts = _now()
+    rec = line_times.get(key)
+    if rec is None:
+        line_times[key] = [ts, ts]
+    else:
+        rec[1] = ts
+    _set_marker(name, line)
 
 
 def local_trace(frame, event, arg):
     if event == "line":
-        _record(frame.f_code.co_filename, frame.f_lineno)
+        _record(frame.f_code.co_filename, frame.f_lineno, frame)
     return local_trace
 
 
@@ -91,8 +159,27 @@ def global_trace(frame, event, arg):
     if name.startswith(skip) and not _included(name):
         if not include or not _included(os.path.realpath(name)):
             return None
-    _record(name, frame.f_lineno)
+    _record(name, frame.f_lineno, frame)
     return local_trace
+
+
+def _write_lines():
+    if not out or not line_times:
+        return
+    import json
+
+    rows = []
+    for (name, line), (first, last) in line_times.items():
+        rows.append([name if os.path.isabs(name) else os.path.abspath(name),
+                     line, first, last])
+    stacks = []
+    for (name, line), frames in line_stacks.items():
+        stacks.append([name if os.path.isabs(name) else os.path.abspath(name), line, frames])
+    path = "%s.pyline.%d.json" % (out, os.getpid())
+    tmp = path + ".tmp"
+    with open(tmp, "w") as handle:
+        json.dump({"files": file_list, "lines": rows, "stacks": stacks}, handle)
+    os.rename(tmp, path)
 
 
 written = 0
@@ -103,6 +190,7 @@ def dump():
     global written, dumped
     if not out or (dumped and written >= len(order)):
         return
+    _write_lines()
     with open(out, "a") as handle:
         # Marker for shflow: the entries below are in first-execution order
         # (older logs were a sorted set, which carries no such order).
@@ -159,7 +247,34 @@ try:
     threading.settrace(global_trace)
 except Exception:
     pass
+# Under shflow_frida.py: wait until the native hook is in place.
+sync = os.environ.pop("SHFLOW_FRIDA_GO", None)
+
+
+def handshake(say, expect):
+    import time
+    open(os.path.join(sync, say), "w").close()
+    until = time.time() + 120
+    while not os.path.exists(os.path.join(sync, expect)) and time.time() < until:
+        time.sleep(0.02)
+
+
+if sync:
+    globals()["_marker"] = None
+    try:
+        import ctypes
+
+        _marker_buf = ctypes.c_int(0)
+        globals()["_marker_buf"] = _marker_buf
+        globals()["_marker"] = _marker_buf
+        with open(os.path.join(sync, "marker"), "w") as _handle:
+            _handle.write(str(ctypes.addressof(_marker_buf)))
+    except Exception:
+        globals()["_marker"] = None
+    handshake("ready", "go")
 sys.settrace(global_trace)
+if cpp:
+    cpp.start(out, skip)
 try:
     if module is not None:
         runpy.run_module(module, run_name="__main__", alter_sys=True)
@@ -167,4 +282,8 @@ try:
         runpy.run_path(script, run_name="__main__")
 finally:
     sys.settrace(None)
+    if cpp:
+        cpp.stop()
     dump()
+    if sync:
+        handshake("done", "dumped")

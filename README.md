@@ -263,6 +263,7 @@ and `--show-output` do not print it again: the Output tab already showed it.
 | `--hotspots N` | List the N slowest commands (default 8; 0 disables) |
 | `--output FILE` | Save command stdout+stderr to FILE; `-` prints it (needs `--trace`) |
 | `--show-output N` | Show the last N lines of the command output |
+| `--perfmon MODE` | Forward `--perfmon MODE` to the command (Athena: `fastmonmt` / `fullmonmt`) |
 | `--keep` | Keep the captured snapshot and print its path |
 | `--verbose` | Print LSP/snapshot diagnostics |
 | `--lsp-server PATH` | Override the LSP executable |
@@ -280,6 +281,10 @@ Environment variables:
 | `SHFLOW_LSP_SERVER`, `SHFLOW_LSP_ARGS` | Force one LSP executable and its arguments |
 | `SHFLOW_NO_LSP=1` | Disable the LSP |
 | `SHFLOW_PYTRACE_INCLUDE` | Colon-separated files/directories to line-trace even under skipped prefixes (e.g. a package in a venv's `site-packages`) |
+| `SHFLOW_CPP_TRACE` | `libraryGlob[:regex],...` Frida native C++ hook |
+| `SHFLOW_CPP_BOUNDARY` | `1` enable cppyy boundary fallback with Frida; `0` disable it |
+| `SHFLOW_PERFMON` | Path/glob of a PerfMonMT JSON or `.tar.gz` file |
+| `SHFLOW_PERFMON_TOP` | Rows per step in the components report (default 10) |
 
 ---
 
@@ -402,3 +407,44 @@ saved outputs are in [`verification/`](verification/). Release notes are in
 | `TUI-design.md` | TUI research and design |
 | `Changes-20261201.md`, `Changes-20261130.md` | Change notes |
 | `shell-workflow-lsp-feasibility.md` | Feasibility study and design rationale |
+
+## C++ layers (Athena / cppyy)
+
+Native C++ calls are the primary C++ layer. Hook them with Frida (x86_64
+Linux; the `frida` dependency is included in `requirements.txt` and installed
+by `./Build-env.sh`):
+
+    SHFLOW_CPP_TRACE='libAthExHelloWorld.so:^(HelloAlg|HelloTool)::' \
+        shflow --trace athena AthExHelloWorld/HelloWorldConfig.py
+
+`SHFLOW_CPP_TRACE` is a comma-separated list of `libraryGlob[:regex]` for the
+matching functions; they become `[native]` nodes at the position in the
+workflow that was executing when they ran, with their C++ source `file:line`
+taken from debug information (source paths are resolved under
+`$Athena_DIR/src/`). Set `SHFLOW_CPP_TIMING=1` for inclusive times, **only if
+no C++ exception crosses a hooked function**. Inlined and very small
+functions do not appear, and a tail call shows as a sibling of its caller.
+
+With `--trace`, if the **job's** Python is 3.12 or later, calls made through
+cppyy can also be recorded as `[cpp]` boundary nodes from Python. This layer
+is a fallback: it is used only when Frida produced no native calls, or when
+explicitly enabled with `SHFLOW_CPP_BOUNDARY=1`. Functions already reported
+by Frida are suppressed to avoid duplicate nodes. C++ code running outside
+the statically analysed Python tree is grouped under its Python function,
+e.g. `init_graphics (_application.py:81)`, with the Python call site
+(`file:line`).
+
+PerfMonMT component costs are a separate report, not part of the workflow
+tree. Enable them with Athena's own option `--perfmon fullmonmt`; `shflow`
+also accepts `--perfmon fullmonmt` and forwards it to the wrapped command:
+
+    SHFLOW_CPP_TRACE='libAthExHelloWorld.so:^(HelloAlg|HelloTool)::' \
+        shflow --tui --perfmon fullmonmt athena AthExHelloWorld/HelloWorldConfig.py
+
+The job writes `perfmonmt.json.tar.gz` (or the name in
+`flags.PerfMon.OutputJSON`) in its working directory. `shflow` detects files
+created during the run, or use `SHFLOW_PERFMON=<path or glob>` to name the
+file and `SHFLOW_PERFMON_TOP=<n>` (default 10) for the rows per step. The
+ASCII output prints a `components (PerfMonMT CPU time)` section after the
+hotspots; in the TUI it is appended to the Legend tab (whose title becomes
+`Legend / Components`).

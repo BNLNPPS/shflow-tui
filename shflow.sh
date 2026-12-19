@@ -20,6 +20,7 @@
 #   --hotspots N         list the N slowest commands by exclusive time (default: 8)
 #   --output FILE        save command stdout+stderr (requires --trace)
 #   --show-output N      show the last N lines of command output
+#   --perfmon MODE       forward --perfmon MODE to the command (Athena: fastmonmt/fullmonmt)
 #   --tui                interactive 5-tab terminal UI (implies --trace)
 #   --lsp-server PATH    override the LSP executable
 #   --depth N            maximum graph depth (default: 8)
@@ -44,13 +45,20 @@
 #   SHFLOW_PYTRACE_INCLUDE  colon-separated files/directories to line-trace
 #                        even under skipped prefixes (e.g. venv
 #                        site-packages)
+#   SHFLOW_CPP_TRACE     libGlob[:regex],... Frida native C++ hook
+#   SHFLOW_CPP_TIMING    1 = also time hooked native C++ calls
+#   SHFLOW_CPP_MAX       maximum native C++ functions to hook (default 3000)
+#   SHFLOW_CPP_BOUNDARY  1 = cppyy boundary fallback even when Frida is active;
+#                        0 = disable it (default: fallback only without native)
+#   SHFLOW_PERFMON       path/glob of a PerfMonMT JSON/tar.gz file
+#   SHFLOW_PERFMON_TOP   rows per step in the components report (default 10)
 #
 # The shell function must run in the current shell: a child process cannot see
 # non-exported functions, aliases, or variables. Aliases are fully supported:
 # an alias entry command is re-parsed before execution (aliases expand at
 # parse time, never from "$@"), and the analysis expands alias bodies.
 
-SHFLOW_VERSION=20261217-r01
+SHFLOW_VERSION=20261218-r01-frida
 
 if [ -n "${BASH_SOURCE:-}" ]; then
     SHFLOW_HOME=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -173,10 +181,21 @@ _shflow_pyrun() {
             *) break ;;
         esac
     done
+    # opt-in native C++ hook: a controller from shflow's venv attaches to the job
+    local -a wrap
+    wrap=()
+    if [ -n "$SHFLOW_CPP_TRACE" ]; then
+        local frida_py="${SHFLOW_FRIDA_PYTHON:-$SHFLOW_HOME/.venv/bin/python}"
+        if [ -x "$frida_py" ]; then
+            wrap=("$frida_py" -E "$SHFLOW_HOME/shflow_frida.py")
+        else
+            echo "shflow: $frida_py not found; C++ hook disabled" >&2
+        fi
+    fi
     if [ $# -gt 1 ] && [ "$1" = "-m" ] && [ -n "$SHFLOW_PYTRACE_FILE" ]; then
-        env -u PYTHONHOME "$interp" ${flags[@]+"${flags[@]}"} "$SHFLOW_HOME/shflow_pytrace.py" "$@"
+        env -u PYTHONHOME ${wrap[@]+"${wrap[@]}"} "$interp" ${flags[@]+"${flags[@]}"} "$SHFLOW_HOME/shflow_pytrace.py" "$@"
     elif [ $# -gt 0 ] && [ "$1" != "-c" ] && [ "$1" != "-m" ] && [ -f "$1" ] && [ -n "$SHFLOW_PYTRACE_FILE" ]; then
-        env -u PYTHONHOME "$interp" ${flags[@]+"${flags[@]}"} "$SHFLOW_HOME/shflow_pytrace.py" "$@"
+        env -u PYTHONHOME ${wrap[@]+"${wrap[@]}"} "$interp" ${flags[@]+"${flags[@]}"} "$SHFLOW_HOME/shflow_pytrace.py" "$@"
     else
         env -u PYTHONHOME "$interp" ${orig[@]+"${orig[@]}"}
     fi
@@ -230,6 +249,14 @@ if [ $traced = 1 ]; then
     while [ $i -lt $n ]; do
         flags="$flags $1"; shift; i=$((i + 1))
     done
+    if [ -n "$SHFLOW_CPP_TRACE" ]; then
+        frida_py="${SHFLOW_FRIDA_PYTHON:-$SHFLOW_HOME/.venv/bin/python}"
+        if [ -x "$frida_py" ]; then
+            exec env -u PYTHONHOME "$frida_py" -E "$SHFLOW_HOME/shflow_frida.py" "$real" $flags "$SHFLOW_HOME/shflow_pytrace.py" "$@"
+        else
+            echo "shflow: $frida_py not found; C++ hook disabled" >&2
+        fi
+    fi
     exec env -u PYTHONHOME "$real" $flags "$SHFLOW_HOME/shflow_pytrace.py" "$@"
 fi
 exec env -u PYTHONHOME "$real" "$@"
@@ -463,6 +490,7 @@ shflow() {
     local lsp_server=""
     local output=""
     local show_output=0
+    local perfmon=""
     local tui=0
 
     if [ "${SHFLOW_TRACE:-0}" = "1" ]; then trace=1; fi
@@ -493,11 +521,12 @@ shflow() {
             --hotspots) hotspots="$2"; shift 2 ;;
             --output) output="$2"; shift 2 ;;
             --show-output) show_output="$2"; shift 2 ;;
+            --perfmon) perfmon="$2"; shift 2 ;;
             --tui) tui=1; trace=1; shift ;;
             --lsp-server) lsp_server="$2"; shift 2 ;;
             --) shift; break ;;
             -h|--help)
-                sed -n '2,48p' "$SHFLOW_HOME/shflow.sh" 2>/dev/null || true
+                sed -n '2,56p' "$SHFLOW_HOME/shflow.sh" 2>/dev/null || true
                 return 0
                 ;;
             -*)
@@ -513,6 +542,9 @@ shflow() {
     if [ $# -eq 0 ]; then
         printf 'Usage: shflow [options] <command> [args...]\n' >&2
         return 2
+    fi
+    if [ -n "$perfmon" ]; then
+        set -- "$@" --perfmon "$perfmon"
     fi
 
     local py="$SHFLOW_HOME/.venv/bin/python"

@@ -443,6 +443,7 @@ class ShflowApp(App):
         title: str = "",
         command: str = "",
         expand_depth: int = 4,
+        components: Optional[list] = None,
     ) -> None:
         super().__init__()
         self.root_node = root
@@ -453,6 +454,7 @@ class ShflowApp(App):
         self.info = title
         self.command = command
         self.expand_depth = expand_depth
+        self.components = components or []
         # Search is per tab: a Workflow search/filter does not carry over.
         self.patterns: dict[str, Optional["re.Pattern[str]"]] = {t: None for t in self.TABS}
         self.pattern_texts: dict[str, str] = {t: "" for t in self.TABS}
@@ -483,7 +485,7 @@ class ShflowApp(App):
                 yield SourceArea(
                     "", id="source", read_only=True, show_line_numbers=True, soft_wrap=False
                 )
-            with TabPane("5 Legend", id="legend"):
+            with TabPane("5 Legend / Components" if self.components else "5 Legend", id="legend"):
                 yield TextArea("", id="legend-text", read_only=True, soft_wrap=False)
         with Vertical(id="bottom"):
             yield Static("", id="indicators")
@@ -719,6 +721,11 @@ class ShflowApp(App):
             lines.append("  (none — all paths are shown in full)")
         lines += ["", "Tags (the bracketed labels on tree rows)"]
         lines += [f"  [{tag}]".ljust(18) + info for tag, info in TAG_INFO.items()]
+        if self.components:
+            lines += [""]
+            lines += self.renderer.component_lines(self.components, plain=True)
+            while lines and lines[-1] == "":
+                lines.pop()
         self.legend_lines = lines
         self.query_one("#legend-text", TextArea).load_text("\n".join(lines))
 
