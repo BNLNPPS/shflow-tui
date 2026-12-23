@@ -23,6 +23,8 @@ from shflow import (
     gaudi_ran_in_output,
     link_gaudi_sources,
     parse_gaudi_output,
+    place_gaudi_hint,
+    place_gaudi_nodes,
 )
 
 # Trimmed but format-true: an unmatched first exit (AuditorSvc initialized
@@ -103,6 +105,97 @@ def test_parse():
     # units
     assert close(run.chronos[("ToolSvc.PublicHello", "Initialize")].user_seconds, 3e-6)
     assert close(run.chronos[("HelloWorld", "Initialize")].user_seconds, 0.000724)
+
+
+def test_place_runtime_calls():
+    import os
+    import tempfile
+
+    base = tempfile.mkdtemp(prefix="shflow_gaudi_place_")
+    main_py = os.path.join(base, "Gaudi", "Main.py")
+    os.makedirs(os.path.dirname(main_py), exist_ok=True)
+    with open(main_py, "w") as handle:
+        handle.write(
+            "class AppMgr:\n"
+            "    def initialize(self):\n"
+            "        return 1\n"
+            "    def start(self):\n"
+            "        return 1\n"
+            "    def run(self):\n"
+            "        return 1\n"
+            "    def stop(self):\n"
+            "        return 1\n"
+            "    def finalize(self):\n"
+            "        return 1\n"
+        )
+    caller = os.path.join(base, "ComponentAccumulator.py")
+    root = Node(kind="command", name="athena demo")
+    script = Node(kind="script", name="athena.py", file=os.path.join(base, "athena.py"), detail="python")
+    root.add(script)
+    host = Node(kind="function", name="ComponentAccumulator.run", file=caller, line=1)
+    script.add(host)
+    calls = {}
+    for phase, name, line in (
+        ("Initialize", "app.initialize", 10),
+        ("Start", "app.start", 20),
+        ("Execute", "app.run", 30),
+        ("Stop", "app.stop", 40),
+        ("Finalize", "app.finalize", 50),
+    ):
+        call = Node(kind="builtin", name=name, file=caller, line=line, executed=True)
+        host.add(call)
+        calls[phase] = call
+    # The ordered line trace: each call line is followed by the first line of
+    # the matching Gaudi/Main.py driver body, then returns to the next caller
+    # line.  This is the same relation observed in pytrace.log.
+    sequence = [(caller, 1)]
+    for phase, call_line, driver_line in (
+        ("Initialize", 10, 3),
+        ("Start", 20, 5),
+        ("Execute", 30, 7),
+        ("Stop", 40, 9),
+        ("Finalize", 50, 11),
+    ):
+        sequence.extend([(caller, call_line), (main_py, driver_line)])
+    group = build_gaudi_nodes(parse_gaudi_output(LOG))
+    old_children = list(group.children)
+    assert place_gaudi_nodes(root, group, sequence)
+    assert group.children == [], group.children
+    assert [edge.target.name for edge in calls["Initialize"].children] == ["initialize"]
+    assert [edge.target.name for edge in calls["Execute"].children] == ["execute (2 events)"]
+    assert [edge.target.name for edge in calls["Finalize"].children] == ["finalize"]
+    # the original phase blocks moved intact
+    assert old_children[0].target is calls["Initialize"].children[0].target
+    # without an ordered trace no real placement is claimed
+    group2 = build_gaudi_nodes(parse_gaudi_output(LOG))
+    assert not place_gaudi_nodes(root, group2, [])
+
+
+def test_place_hint():
+    import os
+    import tempfile
+
+    base = tempfile.mkdtemp(prefix="shflow_gaudi_hint_")
+    main_py = os.path.join(base, "Gaudi", "Main.py")
+    os.makedirs(os.path.dirname(main_py), exist_ok=True)
+    with open(main_py, "w") as handle:
+        handle.write(
+            "class AppMgr:\n"
+            "    def initialize(self):\n"
+            "        return 1\n"
+        )
+    caller = os.path.join(base, "ComponentAccumulator.py")
+    root = Node(kind="command", name="athena demo")
+    script = Node(kind="script", name="athena.py", file=os.path.join(base, "athena.py"), detail="python")
+    root.add(script)
+    host = Node(kind="function", name="ComponentAccumulator.run", file=caller, line=1)
+    script.add(host)
+    call = Node(kind="builtin", name="app.initialize", file=caller, line=10, executed=True)
+    host.add(call)
+    sequence = [(caller, 1), (caller, 10), (main_py, 3)]
+    hint = place_gaudi_hint(root, sequence)
+    assert hint in [edge.target for edge in host.children], [edge.target.name for edge in host.children]
+    assert hint not in [edge.target for edge in script.children]
 
 
 def test_not_gaudi():
@@ -294,19 +387,44 @@ public:
 CoreDumpSvc::CoreDumpSvc() {}
 int CoreDumpSvc::initialize() { return 1; }
 int CoreDumpSvc::execute() { return 2; }
+class AthSequencer {
+public:
+    int execute();
+};
+int AthSequencer::execute() { return 4; }
+"""
+FIXTURE_PLUGIN_DIR = os.path.join(FIXTURE_DIR, "gaudi-plugins")
+FIXTURE_PLUGIN_CXX = os.path.join(FIXTURE_PLUGIN_DIR, "plugin_fixture.cxx")
+FIXTURE_PLUGIN_LIB = os.path.join(FIXTURE_PLUGIN_DIR, "libPluginFixture.so")
+FIXTURE_PLUGIN_SRC = """class IncidentProcAlg {
+public:
+    int execute();
+};
+int IncidentProcAlg::execute() { return 3; }
 """
 
 
 def build_fixture() -> None:
-    os.makedirs(FIXTURE_DIR, exist_ok=True)
+    os.makedirs(FIXTURE_PLUGIN_DIR, exist_ok=True)
     with open(FIXTURE_CXX, "w") as handle:
         handle.write(FIXTURE_SRC)
     subprocess.run(
         ["g++", "-g", "-shared", "-fPIC", FIXTURE_CXX, "-o", FIXTURE_LIB],
         check=True, capture_output=True,
     )
+    with open(FIXTURE_PLUGIN_CXX, "w") as handle:
+        handle.write(FIXTURE_PLUGIN_SRC)
+    subprocess.run(
+        ["g++", "-g", "-shared", "-fPIC", FIXTURE_PLUGIN_CXX, "-o", FIXTURE_PLUGIN_LIB],
+        check=True, capture_output=True,
+    )
     with open(os.path.join(FIXTURE_DIR, "Test.components"), "w") as handle:
-        handle.write("v2::libCoreDumpSvcFixture.so:CoreDumpSvc\n")
+        handle.write(
+            "v2::libCoreDumpSvcFixture.so:CoreDumpSvc\n"
+            "v2::libCoreDumpSvcFixture.so:AthSequencer\n"
+        )
+    with open(os.path.join(FIXTURE_PLUGIN_DIR, "Gaudi.components"), "w") as handle:
+        handle.write("v2::libPluginFixture.so:IncidentProcAlg\n")
 
 
 def test_cpp_definitions():
@@ -315,9 +433,12 @@ def test_cpp_definitions():
         return
     build_fixture()
     _gaudi_cpp_cache.clear()
-    # the components registry maps the type to the library
+    # the components registries map each type to its library, including
+    # Gaudi's nested lib/gaudi-plugins/Gaudi.components
     index = _gaudi_component_types([FIXTURE_DIR])
     assert index.get("CoreDumpSvc") == "libCoreDumpSvcFixture.so", index
+    assert index.get("AthSequencer") == "libCoreDumpSvcFixture.so", index
+    assert index.get("IncidentProcAlg") == "libPluginFixture.so", index
     # the DWARF gives the definition of each phase method
     initialize = gaudi_cpp_def(FIXTURE_LIB, "CoreDumpSvc", "initialize")
     assert initialize is not None and initialize[0].endswith("fixture.cxx"), initialize
@@ -326,6 +447,12 @@ def test_cpp_definitions():
     assert execute is not None and execute[1] == 9, execute
     # a method the class does not have stays unresolved
     assert gaudi_cpp_def(FIXTURE_LIB, "CoreDumpSvc", "start") is None
+    seq_execute = gaudi_cpp_def(FIXTURE_LIB, "AthSequencer", "execute")
+    assert seq_execute is not None and seq_execute[0].endswith("fixture.cxx"), seq_execute
+    assert seq_execute[1] == 14, seq_execute
+    plugin_execute = gaudi_cpp_def(FIXTURE_PLUGIN_LIB, "IncidentProcAlg", "execute")
+    assert plugin_execute is not None and plugin_execute[0].endswith("plugin_fixture.cxx"), plugin_execute
+    assert plugin_execute[1] == 5, plugin_execute
 
     # end to end: the fixture CoreDumpSvc gets its `def` row while its Python
     # link stays empty (no configuration node names it)
@@ -361,9 +488,9 @@ def test_cpp_definitions():
     walk_loop(group)
     assert loop is not None and loop.file is None
 
-    # a creation call whose type is not in the registry (AthSequencer ->
-    # AthenaSequencer) links the configuration but must not crash and skips
-    # the C++ lookup
+    # a creation call whose type resolves to a library but whose phase method
+    # the library does not export links the configuration and leaves the C++
+    # location empty (fixture AthSequencer has no initialize())
     scan_path = "/tmp/shflow_gaudi_scan_creations.py"
     with open(scan_path, "w") as handle:
         handle.write("seq = AthSequencer('AthMasterSeq')\n")
@@ -385,6 +512,29 @@ def test_cpp_definitions():
         (master3.call_file, master3.call_line)
     assert master3.file is None
 
+    # a sequence instance resolves to its C++ type AthSequencer (no alias)
+    with open(scan_path, "w") as handle:
+        handle.write("seq = AthSequencer('AthCondSeq')\n")
+    seq_group = Node(kind="branch", name="group")
+    seq_comp = Node(kind="component", name="AthCondSeq.execute")
+    seq_group.add(seq_comp)
+    assert link_gaudi_sources(scan_host, seq_group, [FIXTURE_DIR], []) == 1
+    assert (seq_comp.call_file, seq_comp.call_line) == (scan_path, 1)
+    assert seq_comp.file == FIXTURE_CXX and seq_comp.line == 14, \
+        (seq_comp.file, seq_comp.line)
+
+    # a component in lib/gaudi-plugins/Gaudi.components resolves to the
+    # library inside gaudi-plugins and gets its debug-info definition
+    with open(scan_path, "w") as handle:
+        handle.write("alg = IncidentProcAlg('IncidentProcAlg1')\n")
+    plugin_group = Node(kind="branch", name="group")
+    plugin_comp = Node(kind="component", name="IncidentProcAlg1.execute")
+    plugin_group.add(plugin_comp)
+    assert link_gaudi_sources(scan_host, plugin_group, [FIXTURE_DIR], []) == 1
+    assert (plugin_comp.call_file, plugin_comp.call_line) == (scan_path, 1)
+    assert plugin_comp.file == FIXTURE_PLUGIN_CXX and plugin_comp.line == 5, \
+        (plugin_comp.file, plugin_comp.line)
+
 
 def test_scan_creations():
     path = "/tmp/shflow_gaudi_scan_creations.py"
@@ -397,8 +547,8 @@ def test_scan_creations():
         )
     pairs = _gaudi_scan_creations(path)
     assert ("HelloAlg", "HelloWorld", 1) in pairs, pairs
-    # the AthSequencer alias resolves to its C++ type
-    assert ("AthenaSequencer", "AthMasterSeq", 2) in pairs, pairs
+    # the AthSequencer factory keeps its C++ type name
+    assert ("AthSequencer", "AthMasterSeq", 2) in pairs, pairs
     # lowercase helpers and later arguments are not creation calls
     assert not any(name == "HelloWorld" and ctype == "print" for ctype, name, _ in pairs)
     assert not any(name == "AthAlgSeq" for _ctype, name, _l in pairs), pairs

@@ -161,12 +161,20 @@ relative to it.
 ### C++ workflow (Gaudi auditors)
 
 With `--trace`, shflow scans the captured command output for Gaudi auditor
-messages and appends the C++ runtime as a subtree under the script that ran
-the framework (`athena.py`). Every audited component step — algorithm, tool,
-service or sequence — appears in the order and nesting the auditors saw,
-grouped by phase, with per-component times from the ChronoStatSvc exit
-report. Repeated per-event calls merge into one node with `×count`; the times
-are inclusive. This needs no recompile and no external tool.
+messages and places each phase under the real executed runtime call in the
+Python workflow tree. The ordered Python line trace records which executed
+source line enters each `Gaudi/Main.py` driver method (`app.initialize`,
+`app.start`, `app.run`, `app.stop`, `app.finalize`); the auditor phase block
+is attached under that exact call node, so the C++ workflow appears where it
+ran instead of being appended after `sys.exit`. If an ordered trace cannot
+identify those calls (for example an older trace log), the subtree falls back
+to the script that ran the framework.
+
+Every audited component step — algorithm, tool, service or sequence — appears
+in the order and nesting the auditors saw, grouped by phase, with per-component
+times from the ChronoStatSvc exit report. Repeated per-event calls merge into
+one node with `×count`; the times are inclusive. This needs no recompile and
+no external tool.
 
 The zero-edit way is `shflow --trace --gaudi-auditors athena …`: shflow then
 runs the athena job with the auditors switched on itself (a small wrapper
@@ -187,38 +195,42 @@ cfg.addService(CompFactory.ChronoStatSvc(PrintEllapsedTime=True))  # wall clock
 ```
 
 ```text
-athena AuditorDemoConfig.py  ⏱ 9.21s 100%
-    └─ athena.py [script]  …  [python] ✔
-        ├─ … the shell header and the Python configuration tree …
-        └─ gaudi runtime (auditors) [block] ✔  ⏱ 141ms 2%
-            ├─ initialize [block] ✔  ⏱ 134ms 1%
-            │   ├─ CoreDumpSvc.initialize [component] ✔  ⏱ 3ms
-            │   └─ AthenaEventLoopMgr.initialize [component] ✔  ⏱ 131ms 1%
-            │       ├─ … StoreGateSvc.initialize [component] ✔  ⏱ 48ms
-            │       │   └─ …
-            │       ├─ AthMasterSeq.initialize [component] ✔  ⏱ 28ms
-            │       │   └─ AthAlgEvtSeq.initialize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:304 ✔
-            │       │       └─ … HelloWorld.initialize [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔  ⏱ 2ms
-            │       │       │       def /home/you/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:25
-            │       │           ├─ HelloWorld.HelloTool.initialize [component]  cfg :13 ✔
-            │       │           └─ ToolSvc.PublicHello.initialize [component] ✔
-            ├─ start [block] ✔
-            ├─ execute (10 events) [block] ✔  ⏱ 3ms
-            │   └─ AthMasterSeq.execute [component] ✔  ⏱ 3ms ×10
-            │       └─ … HelloWorld.execute [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔
-            │               def /home/you/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:75
-            ├─ stop [block] ✔
-            └─ finalize [block] ✔  ⏱ 3ms
-                └─ …
+ComponentAccumulator.run() [function]  call …/AuditorDemoConfig.py:35  [python] ✔
+  ├─ … the Python configuration tree …
+  ├─ app.initialize [builtin]  …/AthenaConfiguration/ComponentAccumulator.py:1166 ✔
+  │   └─ initialize [block] ✔  ⏱ 134ms 1%
+  │       ├─ CoreDumpSvc.initialize [component] ✔  ⏱ 3ms
+  │       └─ AthenaEventLoopMgr.initialize [component] ✔  ⏱ 131ms 1%
+  │           ├─ … StoreGateSvc.initialize [component] ✔  ⏱ 48ms
+  │           │   └─ …
+  │           ├─ AthMasterSeq.initialize [component] ✔  ⏱ 28ms
+  │           │   └─ AthAlgEvtSeq.initialize [component]  cfg …/python/AthenaConfiguration/MainServicesConfig.py:304 ✔
+  │           │       └─ … HelloWorld.initialize [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔  ⏱ 2ms
+  │           │       │       def /home/you/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:25
+  │           │           ├─ HelloWorld.HelloTool.initialize [component]  cfg :13 ✔
+  │           │           └─ ToolSvc.PublicHello.initialize [component] ✔
+  ├─ app.start [builtin]  :1169 ✔
+  │   └─ start [block] ✔
+  ├─ app.run maxEvents [builtin]  :1181 ✔
+  │   └─ execute (10 events) [block] ✔  ⏱ 3ms
+  │       └─ AthMasterSeq.execute [component] ✔  ⏱ 3ms ×10
+  │           └─ … HelloWorld.execute [component]  cfg …/python/AthExHelloWorld/HelloWorldConfig.py:31 ✔
+  │                   def /home/you/athena/Control/AthenaExamples/AthExHelloWorld/src/HelloAlg.cxx:75
+  ├─ app.stop [builtin]  :1184 ✔
+  │   └─ stop [block] ✔
+  └─ app.finalize [builtin]  :1190 ✔
+      └─ finalize [block] ✔  ⏱ 3ms
+          └─ …
 ```
 
 (Captured outputs: [`verification/athena-helloworld-injected-shflow.txt`](verification/athena-helloworld-injected-shflow.txt) — the stock job options with `--gaudi-auditors` — and [`verification/athena-helloworld-auditors-shflow.txt`](verification/athena-helloworld-auditors-shflow.txt) — auditors enabled in the job options.)
 
 `--no-gaudi` (or `SHFLOW_NO_GAUDI=1`) removes the subtree. If the auditors
 are not enabled but the output shows a Gaudi application ran, the tree says so
-with a `gaudi runtime (auditors not enabled; …)` row under `athena.py` — that
-is the reminder that the C++ part stays invisible until the job options add
-the recipe above. `--hide-functions` also matches component names, so
+with a `gaudi runtime (auditors not enabled; …)` row at the traced runtime
+host (inside `ComponentAccumulator.run()` for an Athena job; under `athena.py`
+when no ordered trace can identify the host) — that is the reminder that the
+C++ part stays invisible until the job options add the recipe above. `--hide-functions` also matches component names, so
 `--hide-functions 'Ath*Seq'` hides the Athena sequences and
 `--hide-functions 'ToolSvc.*'` the public tools. Without NameAuditor, the
 ChronoStatSvc report alone still yields a flat component list with times. The
@@ -235,9 +247,10 @@ Components carry two source locations:
   creation call, an `AthSequencer('AthMasterSeq', …)` sequence, or the
   enclosing `HelloWorldCfg(flags)` function). `o` opens it in the Source tab.
 - **a `def` row** — the C++ method the step runs, read from the release's
-  debug info (`dbg` builds): the `*.components` registry maps the component
-  type to its library, and `nm` + `addr2line` give `Type::method`'s
-  `file:line` from the DWARF — `HelloWorld.execute` →
+  debug info (`dbg` builds): the `*.components` registries (Athena's
+  `lib/*.components` and Gaudi's `lib/gaudi-plugins/Gaudi.components`) map
+  the component type to its library, and `nm` + `addr2line` give
+  `Type::method`'s `file:line` from the DWARF — `HelloWorld.execute` →
   `def …/AthExHelloWorld/src/HelloAlg.cxx:75`. Set `SHFLOW_CPP_SRC` to your
   athena checkout and the Source tab opens the actual file at that line; the
   line numbers refer to the nightly's source revision, so a checkout on a
@@ -245,7 +258,8 @@ Components carry two source locations:
   skips the lookup.
 
 Components whose creation line is not in the traced configuration and whose
-type is not in the registry (plain Gaudi services) show no location.
+type is not in a registry show no location; methods not exported by the
+library (or opt-only builds without DWARF) have no `def` row.
 
 ### Timing
 

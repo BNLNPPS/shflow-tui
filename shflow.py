@@ -4301,13 +4301,15 @@ def _gaudi_node_from(component: str, phase: str, item: dict[str, Any], run: Gaud
 
 
 def build_gaudi_nodes(run: GaudiRun) -> Node:
-    """The Gaudi runtime as a node tree: phase blocks in framework order, each
-    holding the audited components nested as the auditor saw them."""
+    """The Gaudi runtime as a node tree: phase blocks in the order the
+    auditors saw them, each holding the audited components nested as the
+    auditor saw them."""
     by_phase: dict[str, list[GaudiStep]] = {}
     for step in run.steps:
         by_phase.setdefault(step.phase, []).append(step)
-    order = {phase: index for index, phase in enumerate(GAUDI_PHASES)}
-    phases = sorted(by_phase, key=lambda p: (order.get(p, len(order)), p))
+    # Preserve the log's actual order rather than a hard-coded framework order:
+    # a job that re-enters a phase must show it where it really ran.
+    phases = list(by_phase)
     group = Node(kind="branch", name="gaudi runtime (auditors)", executed=True)
     if run.steps:
         for phase in phases:
@@ -4329,8 +4331,9 @@ def build_gaudi_nodes(run: GaudiRun) -> Node:
 
 
 def find_gaudi_host(root: Node) -> Node:
-    """The node the Gaudi runtime belongs under: the athena (or other Gaudi
-    application) python script if it was followed, else the command root."""
+    """Fallback host when no ordered Python trace can place the runtime: the
+    athena (or other Gaudi application) python script if it was followed, else
+    the command root."""
     fallback: Optional[Node] = None
     for node in iter_nodes(root):
         if node.kind == "script" and node.detail.startswith("python"):
@@ -4342,33 +4345,251 @@ def find_gaudi_host(root: Node) -> Node:
     return fallback if fallback is not None else root
 
 
-# -- C++ definitions from the release debug info ---------------------------
+# The Gaudi python driver methods (Gaudi/Main.py) that drive each audited
+# phase.  The placement below does not assume a host by node name: it reads
+# the ordered Python line trace, finds the executed source line whose next
+# traced frame enters one of these driver methods, and uses the tree node at
+# that exact call site.  This is why a phase ends up inside the real call
+# (`app.initialize`, `app.start`, `app.run`, ...) rather than appended to the
+# script after `sys.exit`.
+GAUDI_DRIVER_PHASES = {
+    "initialize": "Initialize",
+    "reinitialize": "ReInitialize",
+    "start": "Start",
+    "restart": "ReStart",
+    "run": "Execute",
+    "stop": "Stop",
+    "finalize": "Finalize",
+}
 
-# Python configurable aliases whose C++ component type has another name.
-GAUDI_TYPE_ALIASES = {"AthSequencer": "AthenaSequencer"}
+_gaudi_driver_cache: dict[str, tuple[tuple[int, int], list[tuple[int, int, str]]]] = {}
+
+
+def _gaudi_driver_method_at(path: str, line: int) -> Optional[str]:
+    """The Gaudi/Main.py method containing `path:line`, or None."""
+    try:
+        pure = Path(path).resolve()
+        if pure.name != "Main.py" or "Gaudi" not in pure.parts:
+            return None
+        stat = os.stat(path)
+    except OSError:
+        return None
+    stamp = (stat.st_mtime_ns, stat.st_size)
+    cached = _gaudi_driver_cache.get(path)
+    if cached is None or cached[0] != stamp:
+        methods: list[tuple[int, int, str]] = []
+        try:
+            tree = ast.parse(read_text(Path(path)), filename=path)
+        except (OSError, SyntaxError, ValueError):
+            methods = []
+        else:
+            def visit(node: Any) -> None:
+                for child in ast.iter_child_nodes(node):
+                    if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        methods.append(
+                            (child.lineno, getattr(child, "end_lineno", child.lineno), child.name)
+                        )
+                    visit(child)
+            visit(tree)
+        _gaudi_driver_cache[path] = (stamp, methods)
+        cached = _gaudi_driver_cache[path]
+    best: Optional[tuple[int, str]] = None
+    for start, end, name in cached[1]:
+        if start <= line <= end:
+            span = end - start
+            if best is None or span < best[0]:
+                best = (span, name)
+    return best[1] if best is not None else None
+
+
+def _gaudi_trace_call_site(node: Node) -> Optional[tuple[str, int]]:
+    if node.kind == "function" and node.call_file and node.call_line:
+        return os.path.abspath(node.call_file), node.call_line
+    if node.file and node.line is not None:
+        return os.path.abspath(node.file), node.line
+    return None
+
+
+def _gaudi_runtime_calls(root: Node, sequence: list[tuple[str, int]]) -> dict[str, Node]:
+    """Find the executed tree nodes that invoked Gaudi's runtime driver.
+
+    `sequence` is the ordered Python line trace (first-execution order).  For
+    each call node whose source line occurs in it, the next traced line in a
+    different file must be inside the matching Gaudi/Main.py driver method.
+    The node at that call line is therefore real execution evidence, not a
+    name search.
+    """
+    if not sequence:
+        return {}
+    first: dict[tuple[str, int], int] = {}
+    for index, (name, line) in enumerate(sequence):
+        first.setdefault((os.path.abspath(name), line), index)
+    matches: dict[str, Node] = {}
+    for node in iter_nodes(root):
+        if node.kind not in ("builtin", "function") or node.executed is False:
+            continue
+        site = _gaudi_trace_call_site(node)
+        if site is None:
+            continue
+        index = first.get(site)
+        if index is None:
+            continue
+        target: Optional[tuple[str, int]] = None
+        for name, line in sequence[index + 1 : index + 30]:
+            path = os.path.abspath(name)
+            if os.path.basename(path) in ("shflow_pytrace.py", "shflow_gaudiinject.py"):
+                continue
+            if path == site[0]:
+                # The next new line is in the same file: this line returned
+                # without entering a newly traced callee.
+                break
+            target = (path, line)
+            break
+        if target is None:
+            continue
+        method = _gaudi_driver_method_at(*target)
+        phase = GAUDI_DRIVER_PHASES.get(method or "")
+        if phase is None or phase in matches:
+            continue
+        leaf = node.name.rsplit(".", 1)[-1]
+        if leaf != method and not (
+            node.kind == "function"
+            and os.path.abspath(node.file or "") == target[0]
+            and node.line == target[1]
+        ):
+            continue
+        matches[phase] = node
+    return matches
+
+
+def _gaudi_parent_map(root: Node) -> dict[int, Node]:
+    parent: dict[int, Node] = {}
+    for node in iter_nodes(root):
+        for edge in node.children:
+            parent[id(edge.target)] = node
+    return parent
+
+
+def _gaudi_common_ancestor(nodes: list[Node], parent: dict[int, Node]) -> Optional[Node]:
+    if not nodes:
+        return None
+    chains: list[list[Node]] = []
+    for node in nodes:
+        chain: list[Node] = []
+        current: Optional[Node] = node
+        while current is not None:
+            chain.append(current)
+            current = parent.get(id(current))
+        chains.append(chain)
+    common: Optional[Node] = None
+    for group in zip(*(reversed(chain) for chain in chains)):
+        if all(item is group[0] for item in group):
+            common = group[0]
+        else:
+            break
+    return common
+
+
+def _gaudi_host_ancestor(nodes: list[Node], parent: dict[int, Node]) -> Optional[Node]:
+    """The function/script that encloses the traced runtime calls."""
+    host = _gaudi_common_ancestor(nodes, parent)
+    while host is not None and host.kind not in ("function", "script"):
+        host = parent.get(id(host))
+    return host
+
+
+def _gaudi_block_phase(node: Node) -> Optional[str]:
+    if node.kind != "branch":
+        return None
+    label = node.name.split(" ", 1)[0].lower()
+    for phase in GAUDI_PHASES:
+        if phase.lower() == label:
+            return phase
+    return None
+
+
+def place_gaudi_nodes(
+    root: Node, group: Node, sequence: list[tuple[str, int]]
+) -> bool:
+    """Move audited phases under the actual executed runtime calls.
+
+    The ordered line trace identifies the real driver call nodes (for Athena
+    configuration jobs: the `app.initialize` / `app.start` / `app.run` /
+    `app.stop` / `app.finalize` statements inside the executed `run()` body).
+    Each phase block is attached under its exact call.  Any phase without a
+    traced call, or a chrono-only flat group, stays under the common executed
+    runtime function.  Returns False when the trace has no usable runtime
+    call evidence, so the caller can keep its fallback.
+    """
+    matches = _gaudi_runtime_calls(root, sequence)
+    if not matches:
+        return False
+    parent = _gaudi_parent_map(root)
+    phase_edges = [
+        (edge, _gaudi_block_phase(edge.target))
+        for edge in list(group.children)
+    ]
+    phase_edges = [(edge, phase) for edge, phase in phase_edges if phase]
+    matched = [matches[phase] for _edge, phase in phase_edges if phase in matches]
+    if phase_edges and not matched:
+        return False
+    host = _gaudi_host_ancestor(matched or list(matches.values()), parent)
+    if host is None:
+        return False
+    for edge, phase in phase_edges:
+        call = matches.get(phase)
+        if call is None:
+            continue
+        group.children.remove(edge)
+        call.add(edge.target, "branch")
+    if group.children:
+        host.add(group, "branch")
+    return True
+
+
+def place_gaudi_hint(
+    root: Node, sequence: list[tuple[str, int]]
+) -> Node:
+    """Attach the auditors-not-enabled placeholder at the traced runtime host
+    (or the existing script fallback when no ordered trace is available)."""
+    hint = build_gaudi_hint()
+    matches = _gaudi_runtime_calls(root, sequence)
+    host = _gaudi_host_ancestor(list(matches.values()), _gaudi_parent_map(root)) if matches else None
+    (host or find_gaudi_host(root)).add(hint, "branch")
+    return hint
+
+
+# -- C++ definitions from the release debug info ---------------------------
 
 _gaudi_cpp_cache: dict[str, Any] = {}
 
 
 def _gaudi_component_types(lib_dirs: list[str]) -> dict[str, str]:
-    """Component type -> library file, from the release's *.components
-    registries (`v2::libAthExHelloWorld.so:HelloAlg`)."""
+    """Component type -> library file, from the release's ``*.components``
+    registries (``v2::libAthExHelloWorld.so:HelloAlg``).
+
+    Athena installs ``lib/Athena.components`` directly under a library path;
+    Gaudi core components live in ``lib/gaudi-plugins/Gaudi.components``.  Scan
+    both the library directory itself and its ``gaudi-plugins`` subdirectory.
+    """
     if "types" not in _gaudi_cpp_cache:
         index: dict[str, str] = {}
+        patterns = ("*.components", os.path.join("gaudi-plugins", "*.components"))
         for directory in lib_dirs:
-            try:
-                names = glob.glob(os.path.join(directory, "*.components"))
-            except OSError:
-                continue
-            for name in names:
+            for pattern in patterns:
                 try:
-                    rows = read_text(Path(name)).splitlines()
+                    names = sorted(glob.glob(os.path.join(directory, pattern)))
                 except OSError:
                     continue
-                for row in rows:
-                    library, _, ctype = row.rpartition(":")
-                    if library and ctype:
-                        index.setdefault(ctype.strip(), library.rpartition("::")[2].strip())
+                for name in names:
+                    try:
+                        rows = read_text(Path(name)).splitlines()
+                    except OSError:
+                        continue
+                    for row in rows:
+                        library, _, ctype = row.rpartition(":")
+                        if library and ctype:
+                            index.setdefault(ctype.strip(), library.rpartition("::")[2].strip())
         _gaudi_cpp_cache["types"] = index
     return _gaudi_cpp_cache["types"]
 
@@ -4378,9 +4599,12 @@ def _gaudi_find_library(basename: str, lib_dirs: list[str]) -> Optional[str]:
     if key not in _gaudi_cpp_cache:
         found: Optional[str] = None
         for directory in lib_dirs:
-            candidate = os.path.join(directory, basename)
-            if os.path.isfile(candidate):
-                found = candidate
+            for candidate_dir in (directory, os.path.join(directory, "gaudi-plugins")):
+                candidate = os.path.join(candidate_dir, basename)
+                if os.path.isfile(candidate):
+                    found = candidate
+                    break
+            if found:
                 break
         _gaudi_cpp_cache[key] = found
     return _gaudi_cpp_cache[key]
@@ -4470,8 +4694,9 @@ def link_gaudi_sources(
     The C++ definition (the node's `def` location, rendered like a function
     `def` row) comes from the release debug info when the type resolves —
     through the creation call, or because the instance *is* a known component
-    type (`CoreDumpSvc`): the `*.components` registry names the library, and
-    `nm` + `addr2line` read `Type::method`'s file:line from the `dbg` DWARF.
+    type (`CoreDumpSvc`): the `*.components` registries (including
+    `lib/gaudi-plugins/Gaudi.components`) name the library, and `nm` +
+    `addr2line` read `Type::method`'s file:line from the `dbg` DWARF.
     `cpp_roots` (SHFLOW_CPP_SRC) resolves it against a local checkout.
 
     Returns how many component nodes got a Python location; misses stay
@@ -4593,7 +4818,7 @@ def _gaudi_scan_creations(path: str) -> list[tuple[str, str, int]]:
     for number, row in enumerate(rows, start=1):
         for match in GAUDI_CREATION_CALL.finditer(row):
             factory = match.group("factory").rsplit(".", 1)[-1]
-            out.append((GAUDI_TYPE_ALIASES.get(factory, factory), match.group("name"), number))
+            out.append((factory, match.group("name"), number))
     return out
 
 
@@ -5282,12 +5507,14 @@ def main(argv: Optional[list[str]] = None) -> int:
                     if p
                 ]
                 link_gaudi_sources(host, group, lib_dirs, cpp_roots)
-                host.add(group, "branch")
+                sequence = analyzer._py_trace_sequence() or []
+                if not place_gaudi_nodes(root, group, sequence):
+                    host.add(group, "branch")
                 analyzer.node_count = count_nodes(root)
             elif gaudi_ran_in_output(output_text):
                 # Gaudi ran but reported nothing: the job options did not
                 # enable the auditors that carry the C++ workflow.
-                find_gaudi_host(root).add(build_gaudi_hint(), "branch")
+                place_gaudi_hint(root, analyzer._py_trace_sequence() or [])
                 analyzer.node_count = count_nodes(root)
     hidden_patterns = [
         item.strip() for value in args.hide_functions for item in value.split(",") if item.strip()
